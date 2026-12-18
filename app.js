@@ -8,7 +8,8 @@ function load() {
   var d = {
     name: '', buddy: null, owned: ['shushi', 'gogo', 'momo', 'bibi'], coins: 0, sound: true, music: true,
     noise: -60, base: null, habit: 0, calDay: null, step: 3, limitMin: 20, override: null,
-    mptBest: 0, balloonBest: 0, ladderLevel: 1, ladderMax: 0, streak: 0, lastDay: null, days: {}, micDay: {}
+    mptBest: 0, balloonBest: 0, ladderLevel: 1, ladderMax: 0, streak: 0, lastDay: null, days: {}, micDay: {},
+    seenHow: {}, checks: [], fields: []
   };
   try { var s = JSON.parse(localStorage.getItem(KEY)); if (s) for (var k in s) d[k] = s[k]; } catch (e) { }
   return d;
@@ -92,19 +93,21 @@ document.addEventListener('pointerdown', function () { Snd.init(); if (S.music &
 var root, cleanup = null;
 function show(html, after) {
   if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+  Amb.stop(); hush(); Mic.freeze = false;
   root.innerHTML = html; window.scrollTo(0, 0);
   if (after) after();
 }
-function topbar(title, back) {
+function topbar(title, back, help) {
   return '<div class="top">' + (back ? '<button class="iconbtn" data-back aria-label="חזרה">➜</button>' : '<span class="logo">🎤</span>') +
-    '<div class="ttl">' + title + '</div>' +
+    '<div class="ttl">' + title + '</div>' + (help ? '<button class="iconbtn" id="bHelp" title="איך משחקים?">❓</button>' : '') +
     (S.streak ? '<span class="pill" title="ימים ברצף">🔥' + S.streak + '</span>' : '') +
     '<span class="pill" id="coins"><img src="' + IMG.coin + '" alt="">' + S.coins + '</span>' +
     (back ? '' : '<button class="iconbtn" id="bMus" title="מוזיקה">' + (S.music ? '🎵' : '<s>🎵</s>') + '</button>') +
     '<button class="iconbtn" id="bSnd" title="צלילים">' + (S.sound ? '🔊' : '🔇') + '</button></div>';
 }
-function bindTop() {
+function bindTop(help) {
   var b = $('[data-back]'); if (b) b.onclick = function () { Snd.tap(); home(); };
+  var hb = $('#bHelp'); if (hb && help) hb.onclick = function () { Snd.tap(); help(); };
   var m = $('#bMus'); if (m) m.onclick = function () { S.music = !S.music; save(); if (S.music) { Snd.init(); Music.start(); } else Music.stop(); this.innerHTML = S.music ? '🎵' : '<s>🎵</s>'; };
   $('#bSnd').onclick = function () { S.sound = !S.sound; save(); this.innerHTML = S.sound ? '🔊' : '🔇'; Snd.tap(); };
 }
@@ -123,6 +126,47 @@ function loop(fn) {
 }
 function say(t, ms) { var el = $('#say'); if (!el) return; el.innerHTML = t; el.classList.remove('hide'); clearTimeout(say.tm); if (ms) say.tm = setTimeout(function () { el.classList.add('hide'); }, ms); }
 function hideSay() { var el = $('#say'); if (el) el.classList.add('hide'); }
+
+/* ---------------- clear instructions: numbered steps + read aloud ---------------- */
+function speak(t) {
+  try {
+    if (!window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g, '').replace(/[\u{1F000}-\u{1FAFF}☀-➿️‍]/gu, ''));
+    u.lang = 'he-IL'; u.rate = 0.95;
+    var hv = speechSynthesis.getVoices().filter(function (v) { return /^he/i.test(v.lang); })[0]; if (hv) u.voice = hv;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+function hush() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+var HOWTO = {
+  balloon: { t: '🎈 בלון הזמזום', steps: [['👄', 'סגרי את השפתיים בעדינות.'], ['🎵', 'זמזמי <b>"ממממ"</b> רך ונעים – כמו כשאוכלים משהו טעים.'], ['🎈', 'כל עוד את מזמזמת, הבלון טס ואוסף מטבעות. הפס למעלה מתמלא עד היעד.'], ['🌬️', 'נגמר האוויר? מפסיקים, נושמים, ומתחילים זמזום חדש.']], tip: 'לא צריך חזק! אם תזמזמי חזק מדי הבלון יאט. אפשר גם לזמזם דרך קשית 🥤' },
+  mpt: { t: '🌬️ הנשימה הארוכה', steps: [['🪑', 'שבי זקוף, כתפיים רפויות.'], ['👆', 'לחצי על <b>"מוכנה!"</b> – תהיה ספירה 3, 2, 1.'], ['🌬️', 'בזמן הספירה – קחי נשימה עמוקה מהבטן.'], ['🗣️', 'כשכתוב <b>"עכשיו!"</b> – אמרי <b>"אהההה"</b> רגוע וארוך, בקול רגיל.'], ['✋', 'נגמר האוויר – פשוט עוצרים. יש 3 ניסיונות.']], tip: 'זה לא תחרות חוזק – זה תחרות זמן. קול רגיל ונוח.' },
+  ladder: { t: '📣 עד קצה הכיתה', steps: [['📖', 'למטה מופיעה מילה או משפט.'], ['🎯', 'החבר עם ה־🎯 מעל הראש – אליו הקול צריך להגיע.'], ['🗣️', 'אמרי את המילה <b>פעם אחת</b>, בקול מלא ונוח, ואז חכי רגע.'], ['📊', 'הפס בצד שמאל מראה כמה חזק הקול. <b>האזור הירוק</b> = בדיוק טוב.'], ['👂', 'החבר שמע? מקבלים מטבעות. 2 הצלחות ברצף = עולים רמה, והחבר הבא רחוק יותר.']], tip: 'קול חזק בא מהבטן ומהשפתיים, לא מהגרון. צעקה לא מקבלת נקודות 🙂' },
+  field: { t: '🏫 בדיקה בשטח', steps: [['📍', 'עשי את הבדיקה במקום עם רעש אמיתי – כיתה, חוג, צופים.'], ['📱', 'החזיקי את הטלפון כ־30 ס״מ מהפה (אורך של סרגל).'], ['🤫', 'שלב 1: שתקי 4 שניות – האפליקציה מודדת את הרעש מסביב.'], ['🗣️', 'שלב 2: קראי את המשפט בקול <b>הרגיל</b> שלך, כמו בשיחה עם חברה.'], ['📣', 'שלב 3: קראי שוב בקול <b>"של כיתה"</b> – חזק יותר אבל נוח.']], tip: 'בסוף תראי עד איזה מרחק שומעים אותך ברעש הזה.' },
+  check: { t: '🩺 בדיקת מצב הקול', steps: [['🤫', 'מקום שקט, הטלפון כ־30 ס״מ מהפה.'], ['1️⃣', '"אהההה" רגיל – 4 שניות.'], ['2️⃣', '"אהההה" הכי ארוך שאפשר.'], ['3️⃣', '"סססס" ארוך, ואז "זזזז" ארוך.'], ['4️⃣', 'קריאה "היי!" – כאילו קוראים לחברה בצד השני של החצר.']], tip: 'כל שלב מוסבר על המסך. בסוף מקבלים דוח "מצב הקול שלי". לוקח כ־3 דקות.' }
+};
+function howto(key, go) {
+  var H = HOWTO[key];
+  var text = H.t + '. ' + H.steps.map(function (s, i) { return 'שלב ' + (i + 1) + ': ' + s[1]; }).join(' ') + ' ' + H.tip;
+  show(topbar(H.t, true) + '<div class="wrap"><h2 class="center">איך עושים את זה?</h2>' +
+    H.steps.map(function (s, i) { return '<div class="step"><span class="num">' + (i + 1) + '</span><span class="sic">' + s[0] + '</span><span>' + s[1] + '</span></div>'; }).join('') +
+    '<div class="card note">💡 ' + H.tip + '</div><div class="row"><button class="btn ghost" id="rd">🔈 הקריאי לי</button><button class="btn big leaf" id="go">הבנתי, מתחילים ▶</button></div></div>', function () {
+      bindTop();
+      $('#rd').onclick = function () { Snd.tap(); speak(text); };
+      $('#go').onclick = function () { Snd.tap(); hush(); S.seenHow[key] = (S.seenHow[key] || 0) + 1; save(); go(); };
+    });
+}
+/* show the how-to automatically the first 2 times, then go straight in */
+function begin(key, go) { if ((S.seenHow[key] || 0) < 2) howto(key, go); else go(); }
+/* live chip so she always knows whether the app hears her */
+function hearChip(r, noiseOk) {
+  var el = $('#hear'); if (!el) return;
+  var st = r.voiced ? 'on' : (!noiseOk && r.nf - S.noise > 12) ? 'noisy' : 'off';
+  if (el.dataset.s === st) return; el.dataset.s = st; el.className = 'hear ' + st;
+  el.textContent = st === 'on' ? '👂 שומעת אותך' : st === 'noisy' ? '🔊 רועש סביבך' : '🎤 מחכה לקול';
+}
+var CHIP = '<span class="hear off" id="hear">🎤 מחכה לקול</span>';
 
 /* run an exercise only after the mic is open (and the daily voice budget allows it) */
 function withMic(go) {
@@ -153,8 +197,10 @@ function intro() {
 
 /* ---------------- calibration: room noise + comfortable voice ---------------- */
 function calibrate(next) {
-  show(topbar('🎯 כיול הקול', !!S.base) + '<div class="wrap"><div class="instr">לפני שמתחילים, נלמד איך נשמע הקול <b>הנוח</b> שלך. ממנו נמדוד כל התקדמות.' +
-    '<span class="tip">📱 החזיקי את הטלפון במרחק של כ־30 ס״מ מהפה (בערך אורך של סרגל) – ותמיד באותו מרחק, גם באימונים. כדאי חדר שקט.</span></div>' +
+  show(topbar('🎯 כיול הקול', !!S.base) + '<div class="wrap"><div class="instr">לפני שמתחילים, האפליקציה צריכה להכיר את הקול <b>הנוח</b> שלך. ממנו נמדוד כל התקדמות.</div>' +
+    '<div class="step"><span class="num">1</span><span class="sic">📱</span><span>שבי בחדר שקט. החזיקי את הטלפון כ־30 ס״מ מהפה (אורך של סרגל) – <b>ותמיד באותו מרחק</b>, גם באימונים.</span></div>' +
+    '<div class="step"><span class="num">2</span><span class="sic">🤫</span><span>לחצי "מתחילים" ו<b>שתקי</b> – מודדים את השקט בחדר (שתי שניות).</span></div>' +
+    '<div class="step"><span class="num">3</span><span class="sic">🗣️</span><span>אחרי הצפצוף אמרי <b>"אהההה"</b> בקול רגיל, כמו בשיחה, עד שהעיגול מתמלא.</span></div>' +
     '<div class="calib"><div class="ring" id="ring" style="--p:0"><span id="rv">🎤</span></div><p id="ct" class="center" style="font-weight:700;min-height:50px"></p>' +
     '<button class="btn big" id="go">מתחילים</button></div></div>', function () {
       bindTop();
@@ -170,11 +216,11 @@ function calibrate(next) {
       var r = Mic.read();
       if (phase === 'quiet') {
         t += dt; quiet.push(r.db); ring.style.setProperty('--p', Math.min(100, t / 2.5 * 100)); rv.textContent = '🤫';
-        if (t >= 2.5) { S.noise = Math.max(-80, median(quiet)); phase = 'wait'; t = 0; Snd.beep(true); ct.innerHTML = 'עכשיו אמרי <b>"אהההה"</b> בקול רגיל ונוח, כמו בשיחה רגילה 🙂'; rv.textContent = '🗣️'; }
+        if (t >= 2.5) { S.noise = Math.max(-80, median(quiet)); Mic.nf = S.noise; phase = 'wait'; t = 0; Snd.beep(true); ct.innerHTML = 'עכשיו אמרי <b>"אהההה"</b> בקול רגיל ונוח, כמו בשיחה רגילה 🙂'; rv.textContent = '🗣️'; }
       } else if (phase === 'wait' || phase === 'voice') {
         t += dt;
         if (r.db > S.noise + 10) {
-          phase = 'voice'; vt += dt; voiced.push(r.db); if (r.f) pitches.push(r.f);
+          phase = 'voice'; vt += dt; voiced.push(minusNoise(r.db, S.noise)); if (r.f) pitches.push(r.f);
           ring.style.setProperty('--p', Math.min(100, vt / 3 * 100)); // 3 s of voice
           if (vt >= 3) finish();
         }
@@ -214,10 +260,13 @@ function home() {
     '<button class="daily' + (d.done ? ' done' : '') + '" id="goDaily"><span class="ic">' + (d.done ? '✅' : '⭐') + '</span><span><b>' + (d.done ? 'האימון של היום הושלם!' : 'האימון היומי') + '</b>' +
     (d.done ? 'כל הכבוד! אפשר לשחק חופשי, או לנוח 🙂' : 'זמזום · נשימה ארוכה · קול עד קצה הכיתה · כ־10 דקות') + '</span></button>' +
     '<div class="stats"><div class="stat"><b>🔥 ' + S.streak + '</b><span>ימים ברצף</span></div><div class="stat"><b>' + (S.mptBest ? S.mptBest.toFixed(1) : '–') + '</b><span>שיא נשימה (שניות)</span></div><div class="stat"><b>' + (S.ladderMax ? LEVELS[S.ladderMax - 1].icon : '–') + '</b><span>' + (S.ladderMax ? LEVELS[S.ladderMax - 1].n : 'רמת קול') + '</span></div></div>' +
+    statusCard() +
     '<div class="grid">' +
     tile('balloon', '🎈', 'בלון הזמזום', 'חימום רך עם "ממממ"', '#7FD0EE') +
     tile('mpt', '🌬️', 'הנשימה הארוכה', 'כמה זמן תחזיקי "אהההה"?', '#4CBF5F') +
     tile('ladder', '📣', 'עד קצה הכיתה', 'שכולם ישמעו אותך!', '#FF9F1C') +
+    tile('check', '🩺', 'בדיקת מצב', 'מה מצב הקול שלי?', '#2FA0EA') +
+    tile('field', '🏫', 'בדיקה בשטח', 'שומעים אותי בכיתה? בחוג?', '#4E5E80') +
     tile('meter', '📊', 'מד הקול', 'רואים את הקול בזמן אמת', '#7B5CF0') +
     tile('progress', '📈', 'ההתקדמות שלי', 'גרפים ושיאים', '#EC5B78') +
     tile('shop', '🐾', 'החברים שלי', 'אספי חברים חדשים', '#C98E0A') +
@@ -225,13 +274,16 @@ function home() {
   show(h, function () {
     bindTop();
     $('#goDaily').onclick = function () { Snd.tap(); daily(); };
+    var sc = $('#stCard'); if (sc) sc.onclick = function () { Snd.tap(); if (S.checks.length) report(S.checks.length - 1); else begin('check', checkup); };
     $('#set').onclick = function (e) { e.preventDefault(); Snd.tap(); settings(); };
     $$('.tile').forEach(function (b) {
       b.onclick = function () {
         Snd.tap(); var k = b.dataset.k, solo = { next: home };
-        if (k === 'balloon') withMic(function () { balloonEx(solo); });
-        if (k === 'mpt') withMic(function () { mptEx(solo); });
-        if (k === 'ladder') withMic(function () { ladderEx(solo); });
+        if (k === 'balloon') begin('balloon', function () { withMic(function () { balloonEx(solo); }); });
+        if (k === 'mpt') begin('mpt', function () { withMic(function () { mptEx(solo); }); });
+        if (k === 'ladder') begin('ladder', function () { ladderEx(solo); });
+        if (k === 'check') begin('check', checkup);
+        if (k === 'field') begin('field', field);
         if (k === 'meter') withMic(meter);
         if (k === 'progress') progress();
         if (k === 'shop') shop();
@@ -248,14 +300,15 @@ function daily() {
     if (v >= 3) {
       show(topbar('האימון היומי', true) + '<div class="wrap center"><img class="bob" src="' + mon(S.buddy) + '" style="height:120px"><h2>הקול קצת עייף היום 💜</h2>' +
         '<p>אז היום נעשה רק <b>חימום עדין</b> עם זמזום. מיתרי קול מתחזקים גם כשנותנים להם לנוח.</p><button class="btn big leaf" id="ok">בסדר ➜</button></div>', function () {
-          bindTop(); $('#ok').onclick = function () { chain([balloonEx], 0); };
+          bindTop(); $('#ok').onclick = function () { chain([['balloon', balloonEx]], 0); };
         });
-    } else chain([balloonEx, mptEx, ladderEx], 0);
+    } else chain([['balloon', balloonEx], ['mpt', mptEx], ['ladder', ladderEx]], 0);
   });
 }
 function chain(steps, i) {
   if (i >= steps.length) { Mic.stop(); return fatigue('after', function (v) { day().fatA = v; save(); summary(); }); }
-  withMic(function () { steps[i]({ daily: true, step: i + 1, of: steps.length, next: function () { chain(steps, i + 1); } }); });
+  var o = { daily: true, step: i + 1, of: steps.length, next: function () { chain(steps, i + 1); } };
+  begin(steps[i][0], function () { withMic(function () { steps[i][1](o); }); });
 }
 var FACES = [['😀', 'מעולה'], ['🙂', 'טוב'], ['😐', 'בסדר'], ['😕', 'קצת עייף'], ['😣', 'עייף / כואב']];
 function fatigue(when, cb) {
@@ -324,11 +377,11 @@ function balloonEx(opt) {
   opt.again = function () { balloonEx(opt); };
   var reps = opt.daily ? 3 : 5, rep = 0, coins = 0, times = [];
   var goal = Math.max(4, Math.min(20, Math.round((S.balloonBest || 0) * 0.8)));
-  show(topbar('🎈 בלון הזמזום' + stepTag(opt), true) + '<div class="wrap"><div class="instr">זמזמי <b>"ממממ"</b> בשפתיים סגורות – רך ונעים. כל עוד את מזמזמת, הבלון טס ואוסף מטבעות!' +
+  show(topbar('🎈 בלון הזמזום' + stepTag(opt), true, 1) + '<div class="wrap"><div class="instr">זמזמי <b>"ממממ"</b> בשפתיים סגורות – רך ונעים. כל עוד את מזמזמת, הבלון טס ואוסף מטבעות!' +
     '<span class="tip">🥤 אפשר גם לזמזם דרך קשית (או לתוך כוס מים עם קשית) – זה תרגיל מעולה למיתרי הקול. לא צריך חזק!</span></div>' +
-    '<div class="hud"><span id="rp"></span><div class="goalbar"><i id="gb"></i></div><span id="tm" style="min-width:52px;text-align:left">0.0״</span></div>' +
+    '<div class="hud"><span id="rp"></span>' + CHIP + '</div><div class="hud"><div class="goalbar"><i id="gb"></i></div><span id="tm" style="min-width:52px;text-align:left">0.0״</span></div>' +
     '<div class="stage"><div class="say hide" id="say"></div><canvas class="scene" id="cv"></canvas></div><p class="center muted">יעד לכל זמזום: ' + goal + ' שניות 🎯</p></div>', function () {
-      bindTop();
+      bindTop(function () { howto('balloon', function () { withMic(function () { balloonEx(opt); }); }); });
       var C = canvas($('#cv')), g = C.g, w = C.w, h = C.h;
       var bx = w * 0.7, y = h * 0.58, speed = 0, world = 0, spawn = 0, hitGoal = false, gentleT = 0, v = new Voice(350);
       var clouds = []; for (var i = 0; i < 5; i++) clouds.push({ x: Math.random() * w, y: 20 + Math.random() * h * 0.35, s: 50 + Math.random() * 50 });
@@ -339,7 +392,7 @@ function balloonEx(opt) {
       say('כשאת מוכנה – זמזמי "ממממ" 🎵');
       cleanup = loop(function (dt, now) {
         var r = Mic.read(), ev = v.update(r, now), on = v.active, held = v.held(now);
-        var gentle = on && r.db - S.base > 10;
+        hearChip(r); var gentle = on && r.v - S.base > 10;
         if (gentle) gentleT += dt; else gentleT = Math.max(0, gentleT - dt);
         if (gentleT > .4) say('בעדינות 🙂 זמזום רך מספיק!', 1200);
         var target = on ? (gentleT > .4 ? 45 : 150) : 0;
@@ -408,12 +461,12 @@ function hills(g, w, h, off, base, amp, col) {
 function mptEx(opt) {
   opt.again = function () { mptEx(opt); };
   var tries = 3, done = [], coins = 0, state = 'ready', cnt = 0, waitT = 0, oldBest = S.mptBest || 0;
-  show(topbar('🌬️ הנשימה הארוכה' + stepTag(opt), true) + '<div class="wrap"><div class="instr">קחי נשימה עמוקה מהבטן, ואמרי <b>"אהההה"</b> בקול נוח – כמה שיותר זמן. לא צריך חזק!' +
+  show(topbar('🌬️ הנשימה הארוכה' + stepTag(opt), true, 1) + '<div class="wrap"><div class="instr">קחי נשימה עמוקה מהבטן, ואמרי <b>"אהההה"</b> בקול נוח – כמה שיותר זמן. לא צריך חזק!' +
     '<span class="tip">שבי זקוף, כתפיים רפויות. כשנגמר האוויר – פשוט עוצרים, בלי ללחוץ.</span></div>' +
-    '<div class="hud"><span id="tr"></span><span>🏁 השיא שלך: <b>' + (oldBest ? oldBest.toFixed(1) + '״' : '–') + '</b></span></div>' +
+    '<div class="hud"><span id="tr"></span>' + CHIP + '<span>🏁 השיא: <b>' + (oldBest ? oldBest.toFixed(1) + '״' : '–') + '</b></span></div>' +
     '<div class="stage"><div class="say hide" id="say"></div><canvas class="scene" id="cv" style="height:220px"></canvas></div>' +
     '<div class="bigtime" id="bt" style="margin-top:12px">0.0</div><div class="row" style="margin-top:12px"><button class="btn big" id="go">מוכנה! 🌬️</button></div></div>', function () {
-      bindTop();
+      bindTop(function () { howto('mpt', function () { withMic(function () { mptEx(opt); }); }); });
       var C = canvas($('#cv')), g = C.g, w = C.w, h = C.h, v = new Voice(500), t = 0, dust = [];
       var span = Math.max(20, Math.ceil((oldBest + 5) / 5) * 5);
       var bud = im(mon(S.buddy)), tree = im(IMG.tree);
@@ -428,7 +481,7 @@ function mptEx(opt) {
         }
       };
       cleanup = loop(function (dt, now) {
-        var r = Mic.read();
+        var r = Mic.read(); hearChip(r);
         if (state === 'wait') {
           waitT += dt;
           if (waitT > 0 && v.update(r, now) === 'start') { state = 'run'; hideSay(); }
@@ -490,51 +543,69 @@ var PHRASES = [
 ];
 function ladderEx(opt) {
   opt.again = function () { ladderEx(opt); };
-  var rounds = opt.daily ? 6 : 10, k = 0, lvl = S.ladderLevel || 1, okRun = 0, badRun = 0, coins = 0, maxL = 0, okN = 0, state = 'listen', live = -100;
-  var st = S.step, hardCeil = 4 * st + 8, lo = -6, hi = hardCeil + 4;
+  // noise scene: chosen on the standalone screen, automatic in the daily session once she reached level 2
+  if (opt.scene === undefined) {
+    if (opt.daily) { opt.scene = (S.ladderMax || 0) >= 2 ? P(['none', 'cls', 'chug', 'scouts']) : 'none'; opt.nlvl = 1; }
+    else return sceneSelect(opt);
+  }
+  var rounds = opt.daily ? 6 : 10, k = 0, lvl = S.ladderLevel || 1, okRun = 0, badRun = 0, coins = 0, maxL = 0, okN = 0, state = 'noise', live = -100;
+  var st = S.step, hardCeil = 4 * st + 8, lo = -6, hi = hardCeil + 4, sc = SCENES[opt.scene], noisy = opt.scene !== 'none';
   var others = Object.keys(MONS).filter(function (x) { return x !== S.buddy; }).slice(0, 4);
   var POS = [{ r: 18, b: 16, s: 88 }, { r: 38, b: 46, s: 68 }, { r: 58, b: 66, s: 54 }, { r: 76, b: 80, s: 42 }];
-  show(topbar('📣 עד קצה הכיתה' + stepTag(opt), true) + '<div class="wrap"><div class="instr">קראי את המילה בקול כך שהחבר המסומן ישמע אותך. קול <b>מלא וקדמי</b> – כאילו זורקים כדור מהשפתיים, בלי לדחוף מהגרון.' +
-    '<span class="tip">💡 מילים עם מ׳ ונ׳ עוזרות להרגיש את הקול "קדימה" – תרגישי דגדוג בשפתיים.</span></div>' +
+  show(topbar('📣 עד קצה הכיתה' + stepTag(opt), true, 1) + '<div class="wrap">' +
+    (noisy ? '<div class="instr">' + sc.icon + ' <b>אימון ברעש: ' + sc.n + '</b> – מדברים מעל הרעש, כמו במציאות. <span class="tip">🎧 עדיף עם אוזניות. בלי אוזניות – הגבירי את הטלפון.</span></div>' : '') +
     '<div class="stage room" id="room"><div class="board"></div><div class="win"></div><div class="say hide" id="say"></div>' +
     POS.map(function (p, i) { return '<div class="lis" id="l' + i + '" style="right:' + p.r + '%;bottom:' + p.b + 'px"><span class="q"></span><img src="' + mon(others[i]) + '" style="height:' + p.s + 'px" alt=""></div>'; }).join('') +
     '<div class="vmeter" style="right:auto;left:14px"><div class="band" id="band"></div><div class="lvl" id="lv"></div></div></div>' +
-    '<div class="hud"><span id="rd"></span><span id="ln"></span></div><div class="lvlrow" id="lr"></div><div class="phrase" id="ph"></div></div>', function () {
-      bindTop();
-      var v = new Voice(450);
+    '<div class="hud"><span id="rd"></span>' + CHIP + '<span id="ln"></span></div><div class="lvlrow" id="lr"></div>' +
+    '<div class="turn" id="turn">⏳ רגע…</div><div class="phrase" id="ph"></div></div>', function () {
+      bindTop(function () { howto('ladder', function () { withMic(function () { ladderEx(opt); }); }); });
+      var v = new Voice(450), nz = [], nt = 0;
       function pct(rel) { return Math.max(0, Math.min(100, (rel - lo) / (hi - lo) * 100)); }
+      function turn(t, cls) { var el = $('#turn'); el.innerHTML = t; el.className = 'turn ' + (cls || ''); }
       function setLevel() {
         var T = lvl * st;
         $('#band').style.bottom = pct(T - 1) + '%'; $('#band').style.height = (pct(T + 8) - pct(T - 1)) + '%';
         $('#ln').textContent = LEVELS[lvl - 1].icon + ' ' + LEVELS[lvl - 1].n;
         $('#lr').innerHTML = LEVELS.map(function (_, i) { return '<i class="' + (i < lvl ? 'on' : '') + '"></i>'; }).join('');
-        $$('.lis').forEach(function (el, i) { el.classList.toggle('cur', i === lvl - 1); el.classList.toggle('dim', i > lvl - 1); });
+        $$('.lis').forEach(function (el, i) { el.classList.toggle('cur', i === lvl - 1); el.classList.toggle('dim', i > lvl - 1); el.classList.toggle('target', i === lvl - 1); el.querySelector('.q').textContent = i === lvl - 1 ? '🎯' : ''; });
       }
+      function yourTurn() { turn('🗣️ תורך! אמרי בקול ל' + LEVELS[lvl - 1].n + ':', 'go'); }
       function next() {
         if (k >= rounds) return finish();
         $$('.lis').forEach(function (el) { el.classList.remove('heard', 'what'); });
         $('#rd').textContent = 'סבב ' + (k + 1) + '/' + rounds;
         var ph = $('#ph'); ph.classList.remove('ok'); ph.textContent = P(PHRASES[Math.min(lvl, 4) - 1]);
-        setLevel(); state = 'listen'; v = new Voice(450); hideSay();
+        setLevel(); state = 'listen'; v = new Voice(450); hideSay(); yourTurn();
       }
-      next();
+      if (noisy) { Amb.play(opt.scene, opt.nlvl || 1); turn('🤫 שקט רגע… מקשיבים לרעש'); }
+      setLevel();
       cleanup = loop(function (dt, now) {
         var r = Mic.read();
-        live += ((r.voiced ? r.db - S.base : lo) - live) * Math.min(1, dt * 12);
+        if (state === 'noise') {   // measure the background before the first round
+          nt += dt; nz.push(r.db);
+          if (nt > (noisy ? 2.2 : 0.3)) { if (noisy) Mic.nf = pctl(nz, 0.8); next(); }
+          return;
+        }
+        hearChip(r, noisy);
+        live += ((r.voiced ? r.v - S.base : lo) - live) * Math.min(1, dt * 12);
         $('#lv').style.height = pct(live) + '%';
         if (state !== 'listen') return;
-        if (v.update(r, now) === 'end' && v.dur >= 0.35) judge();
+        var ev = v.update(r, now);
+        if (ev === 'start') turn('👂 מקשיבה…', 'listen');
+        if (ev === 'end') { if (v.dur >= 0.35) judge(); else yourTurn(); }
       });
       function judge() {
-        state = 'show'; k++;
+        state = 'show'; k++; turn('⏳ רגע…');
         var rel = v.level() - S.base, T = lvl * st, f = v.pitch(), strain = f && S.habit && semis(f, S.habit) > 5;
         var reached = 0; for (var i = 1; i <= 4; i++) if (rel >= i * st - 1) reached = i;
+        $$('.lis .q').forEach(function (q) { q.textContent = ''; });
         if (rel > hardCeil || (rel > T + 8) || (rel >= T - 1 && strain)) {
           Snd.soft(); badRun = 0; okRun = 0;
           say(rel > hardCeil || rel > T + 8 ? 'וואו, זה כבר צעקה 🙉 נסי שוב בקול מלא אבל נוח' : 'נשמע שהגרון התאמץ 🙂 נסי שוב עם "ממ" קדימה, בלי לדחוף', 2600);
           $('#room').classList.add('shake'); setTimeout(function () { $('#room').classList.remove('shake'); }, 400);
         } else if (rel >= T - 1) {
-          okN++; okRun++; badRun = 0; maxL = Math.max(maxL, lvl); coins += 1 + lvl;
+          okN++; okRun++; badRun = 0; maxL = Math.max(maxL, lvl); coins += 1 + lvl + (noisy ? 1 : 0);
           markHeard(lvl); $('#ph').classList.add('ok'); Snd.correct(); Snd.coin();
           say(P(['שמעתי! 👂', 'ברור לגמרי! ✨', 'מעולה, הגיע עד אליי! 🎯', 'איזה קול! 💪']), 1500);
           if (okRun >= 2 && lvl < 4) { lvl++; okRun = 0; setTimeout(function () { Snd.levelUp(); toast('⬆️ עלית רמה! עכשיו: ' + LEVELS[lvl - 1].n); }, 700); }
@@ -548,13 +619,27 @@ function ladderEx(opt) {
       }
       function markHeard(n) { for (var i = 0; i < n; i++) { var el = $('#l' + i); el.classList.add('heard'); el.querySelector('.q').textContent = '👂'; } }
       function finish() {
-        cleanup(); cleanup = null;
+        cleanup(); cleanup = null; Amb.stop();
         var pb = maxL > (S.ladderMax || 0) && S.ladderMax > 0;
         S.ladderLevel = lvl; S.ladderMax = Math.max(S.ladderMax || 0, maxL);
-        var d = day(); d.ladder = Math.max(d.ladder || 0, maxL); d.ladOk = (d.ladOk || 0) + okN; d.ladTry = (d.ladTry || 0) + rounds; save();
-        results(opt, '📣 עד קצה הכיתה', 'הצלחות: <b>' + okN + '/' + rounds + '</b><br>הרמה הכי גבוהה היום: <b>' + (maxL ? LEVELS[maxL - 1].icon + ' ' + LEVELS[maxL - 1].n : '–') + '</b>' +
+        var d = day(); d.ladder = Math.max(d.ladder || 0, maxL); d.ladOk = (d.ladOk || 0) + okN; d.ladTry = (d.ladTry || 0) + rounds;
+        if (noisy) { d.noisyOk = (d.noisyOk || 0) + okN; d.noisyTry = (d.noisyTry || 0) + rounds; }
+        save();
+        results(opt, '📣 עד קצה הכיתה', (noisy ? sc.icon + ' ברעש של ' + sc.n + '<br>' : '') + 'הצלחות: <b>' + okN + '/' + rounds + '</b><br>הרמה הכי גבוהה היום: <b>' + (maxL ? LEVELS[maxL - 1].icon + ' ' + LEVELS[maxL - 1].n : '–') + '</b>' +
           '<br><span class="muted">בפעם הבאה נתחיל ברמה: ' + LEVELS[lvl - 1].n + '</span>', coins, pb);
       }
+    });
+}
+/* standalone: pick where to practise */
+function sceneSelect(opt) {
+  show(topbar('📣 איפה מתאמנים היום?', true) + '<div class="wrap"><p class="center">בחרי מקום. ברעש צריך קול מלא יותר – בדיוק כמו בחיים 🙂</p><div class="grid">' +
+    Object.keys(SCENES).map(function (k) { return '<button class="tile" data-k="' + k + '" style="--c:' + (k === 'none' ? '#7B5CF0' : '#FF9F1C') + '"><span class="ic">' + SCENES[k].icon + '</span><b>' + SCENES[k].n + '</b><span>' + (k === 'none' ? 'חדר שקט' : 'עם רעש רקע') + '</span></button>'; }).join('') +
+    '</div><div class="set" style="margin-top:12px"><span>עוצמת הרעש</span><select id="nl"><option value="1">חלש</option><option value="2">בינוני</option><option value="3">חזק</option></select></div>' +
+    '<p class="muted center">🎧 עם רעש – עדיף אוזניות, ואז המדידה מדויקת יותר.</p></div>', function () {
+      bindTop();
+      $$('.tile').forEach(function (b) {
+        b.onclick = function () { Snd.tap(); opt.scene = b.dataset.k; opt.nlvl = +$('#nl').value; withMic(function () { ladderEx(opt); }); };
+      });
     });
 }
 
@@ -570,7 +655,7 @@ function meter() {
       bindTop();
       var C = canvas($('#cv')), g = C.g, w = C.w, h = C.h, hist = [], N = 300, sm = -100;
       cleanup = loop(function (dt) {
-        var r = Mic.read(), rel = r.voiced ? r.db - S.base : -6 - 1;
+        var r = Mic.read(), rel = r.voiced ? r.v - S.base : -6 - 1;
         sm += (rel - sm) * Math.min(1, dt * 12);
         $('#gi').style.width = Math.max(0, Math.min(100, (sm + 6) / (4 * st + 18) * 100)) + '%';
         var L = 0; for (var i = 1; i <= 4; i++) if (sm >= i * st - 1) L = i;
@@ -591,6 +676,259 @@ function meter() {
     });
 }
 
+/* =========================================================
+   5) בדיקה בשטח – real-world noise: how far does her voice carry?
+   Voice and noise are measured by the same mic, so their difference
+   (signal-to-noise ratio) is meaningful even without calibration.
+   Distance: voice drops ~6 dB per doubling of distance from 30 cm.
+   ========================================================= */
+var PLACES = [['cls', '🏫', 'כיתה'], ['chug', '🎨', 'חוג'], ['scouts', '🏕️', 'צופים'], ['break', '🛝', 'הפסקה'], ['home', '🏠', 'בבית'], ['other', '📍', 'מקום אחר']];
+var FIELD_PHRASES = ['היי, מה נשמע? מה עשית היום?', 'אפשר לשאול שאלה על השיעור?', 'בואו נשחק ביחד בהפסקה', 'אני רוצה לספר לכם משהו מצחיק', 'מי מגיע איתי לפעולה מחר?'];
+var CLEAR_SNR = 6, HEAR_SNR = 0; // dB needed at the listener: clear / just audible
+function dist(snr, need) { return Math.max(0, Math.min(10, 0.3 * Math.pow(10, (snr - need) / 20))); }
+function fmtD(d) { return d < 0.5 ? 'פחות מחצי מטר' : d >= 8 ? 'יותר מ־8 מטר' : 'בערך ' + d.toFixed(1) + ' מטר'; }
+function noiseName(rel) { return rel < -25 ? 'שקט מאוד 🤫' : rel < -15 ? 'שקט 🙂' : rel < -8 ? 'רעש בינוני 🗣️' : rel < -2 ? 'רועש 🔊' : 'רועש מאוד 📢'; }
+function placeOf(k) { for (var i = 0; i < PLACES.length; i++) if (PLACES[i][0] === k) return PLACES[i]; return PLACES[5]; }
+
+function field() {
+  show(topbar('🏫 בדיקה בשטח', true, 1) + '<div class="wrap"><h2 class="center">איפה את עכשיו?</h2><div class="grid">' +
+    PLACES.map(function (p) { return '<button class="tile" data-k="' + p[0] + '" style="--c:#4E5E80"><span class="ic">' + p[1] + '</span><b>' + p[2] + '</b></button>'; }).join('') +
+    '</div><p class="muted center">📱 הטלפון כ־30 ס״מ מהפה – כמו בכיול.</p></div>', function () {
+      bindTop(function () { howto('field', field); });
+      $$('.tile').forEach(function (b) { b.onclick = function () { Snd.tap(); var k = b.dataset.k; withMic(function () { fieldRun(k); }); }; });
+    });
+}
+function fieldRun(place) {
+  var P3 = P(FIELD_PHRASES), ph = 'noise', t = 0, nz = [], N = 0, N80 = 0, vt = 0, frames = [], pitches = [], res = {}, idle = 0;
+  show(topbar('🏫 בדיקה בשטח', true) + '<div class="wrap"><div class="dots" id="dots"></div><h2 class="center" id="stt"></h2>' +
+    '<div class="instr center" id="sti"></div><div class="phrase" id="ph" style="display:none"></div>' +
+    '<div class="calib"><div class="ring" id="ring" style="--p:0"><span id="rv">🤫</span></div>' + CHIP + '<p class="muted center" id="sub"></p></div></div>', function () {
+      bindTop();
+      stage(0);
+      cleanup = loop(function (dt) {
+        var r = Mic.read();
+        if (ph === 'noise') {
+          t += dt; nz.push(r.db); ring(t / 4);
+          var le = 10 * Math.log10(nz.reduce(function (a, x) { return a + Math.pow(10, x / 10); }, 0) / nz.length);
+          $('#sub').textContent = 'הרעש מסביב: ' + noiseName(le - S.base);
+          if (t >= 4) {
+            N = le; N80 = pctl(nz, 0.8); Mic.nf = N80; Mic.freeze = true;
+            if (N - S.base > 2) { $('#sub').textContent = 'רועש מאוד כאן – ננסה בכל זאת 💪'; }
+            stage(1);
+          }
+          return;
+        }
+        if (ph === 'v1' || ph === 'v2') {
+          hearChip(r, true);
+          if (r.db > N80 + 4) { vt += dt; idle = 0; frames.push(minusNoise(r.db, N)); if (r.f) pitches.push(r.f); ring(vt / 3); }
+          else { idle += dt; }
+          if (vt >= 3 || (vt >= 1.5 && idle > 1)) { done(); return; }
+          if (vt < 0.3 && idle > 12) { idle = 0; $('#sub').innerHTML = 'לא הצלחתי לשמוע אותך מעל הרעש. קרבי את הטלפון ל־30 ס״מ ונסי שוב 🙂'; }
+        }
+      });
+      function ring(p) { $('#ring').style.setProperty('--p', Math.min(100, p * 100)); }
+      function stage(i) {
+        $('#dots').innerHTML = [0, 1, 2].map(function (j) { return '<i class="' + (j < i ? 'done' : j === i ? 'cur' : '') + '"></i>'; }).join('');
+        ring(0); vt = 0; idle = 0; frames = []; pitches = [];
+        if (i === 0) { ph = 'noise'; $('#stt').textContent = 'שלב 1: שקט 🤫'; $('#sti').innerHTML = '<b>אל תדברי</b> – 4 שניות. מודדים את הרעש מסביב.'; $('#rv').textContent = '🤫'; }
+        if (i === 1) { ph = 'v1'; Snd.beep(true); $('#stt').textContent = 'שלב 2: קול רגיל 🙂'; $('#sti').innerHTML = 'קראי את המשפט בקול <b>הרגיל</b> שלך – כמו כשאת מדברת עם חברה כאן:'; $('#rv').textContent = '🗣️'; $('#ph').style.display = ''; $('#ph').textContent = P3; $('#sub').textContent = ''; }
+        if (i === 2) { ph = 'v2'; Snd.beep(true); $('#stt').textContent = 'שלב 3: קול של כיתה 📣'; $('#sti').innerHTML = 'עכשיו שוב – בקול <b>חזק יותר, אבל נוח</b>. כאילו עונים למורה מול כל הכיתה. בלי לצעוק!'; $('#rv').textContent = '📣'; $('#sub').textContent = ''; }
+      }
+      function done() {
+        var lvl = median(frames.slice().sort(function (a, b) { return a - b; }).slice(Math.floor(frames.length / 2)));
+        if (ph === 'v1') { res.v1 = lvl; res.p1 = median(pitches); Snd.correct(); stage(2); }
+        else { res.v2 = lvl; res.p2 = median(pitches); ph = 'done'; Snd.correct(); finish(); }
+      }
+      function finish() {
+        cleanup(); cleanup = null; Mic.freeze = false;
+        var snr1 = res.v1 - N, snr2 = res.v2 - N;
+        var f = { date: today(), place: place, n: +(N - S.base).toFixed(1), v1: +(res.v1 - S.base).toFixed(1), v2: +(res.v2 - S.base).toFixed(1), snr1: +snr1.toFixed(1), snr2: +snr2.toFixed(1),
+          d1: +dist(snr1, CLEAR_SNR).toFixed(2), d2: +dist(snr2, CLEAR_SNR).toFixed(2), h2: +dist(snr2, HEAR_SNR).toFixed(2),
+          strain: !!(res.p2 && S.habit && semis(res.p2, S.habit) > 5) };
+        S.fields.push(f); save(); addCoins(10);
+        fieldReport(S.fields.length - 1);
+      }
+    });
+}
+function fieldReport(i) {
+  var f = S.fields[i], pl = placeOf(f.place), max = 6;
+  function mk(d, cls, lab) { return '<div class="dmark ' + cls + '" style="right:' + Math.min(100, d / max * 100) + '%"><span>' + lab + '</span></div>'; }
+  var tips = [];
+  if (f.d2 < 1) tips.push('ברעש כזה כדאי לעמוד קרוב (עד מטר), לפנות את הפנים אל מי שמדבר איתך, ולהשתמש ב"קול של כיתה".');
+  else if (f.d2 < 2) tips.push('בקול של כיתה שומעים אותך בבירור מקרוב. כדי להגיע לכל הקבוצה – ממשיכים להתאמן ב"עד קצה הכיתה" עם רעש.');
+  else tips.push('מצוין! בקול של כיתה הקול שלך מגיע רחוק גם ברעש הזה 🎉');
+  if (f.v2 - f.v1 < 2) tips.push('הקול של כיתה יצא כמעט כמו הקול הרגיל – נסי לקחת יותר אוויר ולפתוח יותר את הפה.');
+  if (f.strain) tips.push('בקול החזק הצליל עלה גבוה – סימן למאמץ בגרון. עדיף קול מלא מהבטן, לא דחיפה מהגרון.');
+  if (f.v1 > 3) tips.push('שמת לב? ברעש הזה הקול הרגיל שלך כבר עלה מעצמו – זה טבעי וטוב.');
+  show(topbar('🏫 תוצאות הבדיקה', true) + '<div class="wrap"><div class="card center"><div style="font-size:40px">' + pl[1] + '</div><b>' + pl[2] + '</b> · ' + f.date + '<br>הרעש מסביב: <b>' + noiseName(f.n) + '</b></div>' +
+    '<div class="card"><h3 style="margin:0 0 8px">עד איפה שומעים אותך בבירור?</h3>' +
+    '<div class="drow"><span>🙂 קול רגיל</span><b>' + fmtD(f.d1) + '</b></div><div class="drow"><span>📣 קול של כיתה</span><b>' + fmtD(f.d2) + '</b></div>' +
+    '<div class="ruler">' + [0, 1, 2, 3, 4, 5, 6].map(function (m) { return '<i style="right:' + (m / max * 100) + '%"><span>' + m + 'מ׳</span></i>'; }).join('') +
+    mk(f.d1, 'm1', '🙂') + mk(f.d2, 'm2', '📣') + '<img src="' + mon(S.buddy) + '" class="me" alt=""></div>' +
+    '<p class="muted">זו הערכה: בחדר סגור ההדים עוזרים, אז בפועל שומעים אותך קצת יותר רחוק. מטרה טובה: לפחות 2 מטר בקול של כיתה.</p></div>' +
+    '<div class="card">' + tips.map(function (t) { return '<p style="margin:6px 0">💡 ' + t + '</p>'; }).join('') + '</div>' +
+    '<div class="row"><button class="btn ghost" id="again">בדיקה נוספת</button><button class="btn big leaf" id="hm">לבית</button></div></div>', function () {
+      bindTop(); Snd.win();
+      $('#hm').onclick = function () { Snd.tap(); home(); };
+      $('#again').onclick = function () { Snd.tap(); field(); };
+    });
+}
+
+/* =========================================================
+   6) בדיקת מצב – guided voice check-up -> plain-language report
+   ========================================================= */
+var CHECK_STEPS = [
+  { k: 'noise', t: 'שקט בחדר 🤫', i: '<b>אל תדברי</b> – בודקים כמה שקט בחדר.' },
+  { k: 'aa', t: '"אהההה" רגיל', i: 'אמרי <b>"אהההה"</b> בקול רגיל ונוח, עד שהעיגול מתמלא (4 שניות).' },
+  { k: 'mpt', t: '"אהההה" ארוך 🌬️', i: 'לחצי "מוכנה". בזמן הספירה – נשימה עמוקה. ב"עכשיו!" – <b>"אהההה"</b> רגוע, כמה שיותר זמן.', tries: 2 },
+  { k: 's', t: '"סססס" ארוך 🐍', i: 'כמו נחש: לחצי "מוכנה", נשימה עמוקה, וב"עכשיו!" – <b>"סססס"</b> ארוך ושקט, כמה שיותר זמן.', tries: 1 },
+  { k: 'z', t: '"זזזז" ארוך 🐝', i: 'כמו דבורה: אותו דבר עם <b>"זזזז"</b> – כמה שיותר זמן.', tries: 1 },
+  { k: 'call', t: 'קריאה "היי!" 📣', i: 'לחצי "מוכנה" וקראי <b>"היי!"</b> כאילו קוראת לחברה בצד השני של החצר – חזק, אבל <b>בלי לצעוק</b>. פעמיים.', tries: 2 }
+];
+function checkup() {
+  withMic(function () {
+    var R = { tries: {} }, si = 0, ph = 'auto', t = 0, nz = [], aa = { vt: 0, v: [], f: [], c: [], n: 0 }, v = null, cnt = 0, waitT = 0, calls = [];
+    show(topbar('🩺 בדיקת מצב', true, 1) + '<div class="wrap"><div class="dots" id="dots"></div><h2 class="center" id="stt"></h2><div class="instr center" id="sti"></div>' +
+      '<div class="calib"><div class="ring" id="ring" style="--p:0"><span id="rv"></span></div>' + CHIP + '<div class="say hide" id="say" style="position:static;transform:none"></div>' +
+      '<button class="btn big" id="go" style="display:none">מוכנה! 🌬️</button></div></div>', function () {
+        bindTop(function () { howto('check', checkup); });
+        stage(0);
+        $('#go').onclick = function () {
+          Snd.tap(); this.style.display = 'none';
+          if (CHECK_STEPS[si].k === 'call') { ph = 'wait'; waitT = 0; v = new Voice(300); say('קראי "היי!" 📣'); return; }
+          ph = 'count'; cnt = 3; tick();
+        };
+        function tick() {
+          if (ph !== 'count') return;
+          if (cnt > 0) { Snd.beep(false); say(cnt === 3 ? 'שאיפה עמוקה… 3' : String(cnt)); $('#rv').textContent = cnt; cnt--; setTimeout(tick, 900); }
+          else { Snd.beep(true); ph = 'wait'; waitT = -0.35; v = new Voice(450); say('עכשיו! 🗣️'); $('#rv').textContent = '0.0'; }
+        }
+        cleanup = loop(function (dt, now) {
+          var r = Mic.read(), st = CHECK_STEPS[si]; hearChip(r);
+          if (st.k === 'noise') {
+            t += dt; nz.push(r.db); ring(t / 2.5);
+            if (t >= 2.5) { R.noise = median(nz); Mic.nf = Math.max(pctl(nz, 0.8), S.noise); Mic.freeze = true; R.noisy = R.noise - S.noise > 10; if (R.noisy) toast('החדר רועש מהרגיל – התוצאות יהיו פחות מדויקות'); next(); }
+            return;
+          }
+          if (st.k === 'aa') {
+            if (r.voiced) {
+              aa.vt += dt; aa.n++; ring(aa.vt / 4);
+              if (aa.vt > 0.4) { aa.v.push(r.v); if (r.f) aa.f.push(r.f); if (r.f && aa.n % 3 === 0) aa.c.push(Mic.cpp()); }
+              if (aa.vt >= 4) {
+                var pm = median(aa.f);
+                R.aaLvl = median(aa.v) - S.base; R.pitch = pm; R.pitchSd = pm ? sd(aa.f.map(function (x) { return semis(x, pm); })) : null; R.cpp = aa.c.length ? median(aa.c) : null;
+                Snd.correct(); next();
+              }
+            }
+            return;
+          }
+          if (ph === 'wait' || ph === 'run') {
+            var on = st.k === 's' ? r.db > Mic.nf + 7 : r.voiced;
+            if (st.k === 'call') {
+              waitT += dt;
+              var ev = v.update(r, now);
+              if (ev === 'end' && v.dur >= 0.2) {
+                var f0 = v.pitch(); calls.push({ l: v.level() - S.base, s: f0 && S.habit ? semis(f0, S.habit) : 0 });
+                Snd.correct(); ring(calls.length / 2);
+                if (calls.length >= 2) { R.call = Math.max.apply(null, calls.map(function (c) { return c.l; })); R.callSemis = Math.max.apply(null, calls.map(function (c) { return c.s; })); next(); }
+                else say('יפה! עוד פעם "היי!" 📣');
+              }
+              return;
+            }
+            if (ph === 'wait') {
+              waitT += dt;
+              if (waitT > 0 && v.update(r, now, on) === 'start') { ph = 'run'; }
+              if (waitT > 8) { ph = 'idle'; say('לא שמעתי… ננסה שוב? 🙂', 2000); $('#go').style.display = ''; }
+              return;
+            }
+            var e2 = v.update(r, now, on), held = v.active ? v.held(now) : v.dur;
+            $('#rv').textContent = held.toFixed(1);
+            if (e2 === 'end') {
+              ph = 'idle';
+              if (v.dur < 1) { say('היה קצר מדי – ננסה שוב 🙂', 2000); $('#go').style.display = ''; return; }
+              (R.tries[st.k] = R.tries[st.k] || []).push(v.dur); Snd.correct();
+              if (R.tries[st.k].length >= st.tries) { R[st.k] = Math.max.apply(null, R.tries[st.k]); setTimeout(next, 900); }
+              else { say(v.dur.toFixed(1) + ' שניות! נחי רגע, ועוד ניסיון 🌬️', 2500); $('#go').style.display = ''; }
+            }
+          }
+        });
+        function ring(p) { $('#ring').style.setProperty('--p', Math.min(100, p * 100)); }
+        function next() { si++; if (si >= CHECK_STEPS.length) return finish(); stage(si); }
+        function stage(i) {
+          var st = CHECK_STEPS[i]; ring(0); hideSay();
+          $('#dots').innerHTML = CHECK_STEPS.map(function (_, j) { return '<i class="' + (j < i ? 'done' : j === i ? 'cur' : '') + '"></i>'; }).join('');
+          $('#stt').textContent = 'שלב ' + (i + 1) + ' מתוך ' + CHECK_STEPS.length + ': ' + st.t; $('#sti').innerHTML = st.i;
+          $('#rv').textContent = st.k === 'noise' ? '🤫' : st.k === 'aa' ? '🗣️' : '▶';
+          if (st.k === 'noise') { ph = 'auto'; t = 0; }
+          else if (st.k === 'aa') { ph = 'auto'; Snd.beep(true); }
+          else { ph = 'idle'; $('#go').style.display = ''; $('#go').textContent = st.k === 'call' ? 'מוכנה! 📣' : 'מוכנה! 🌬️'; }
+        }
+        function finish() {
+          cleanup(); cleanup = null; Mic.freeze = false; Mic.stop();
+          var c = { date: today(), noisy: !!R.noisy, aaLvl: rnd(R.aaLvl), pitch: R.pitch ? Math.round(R.pitch) : null, pitchSd: rnd(R.pitchSd, 2), cpp: rnd(R.cpp),
+            mpt: rnd(R.mpt), s: rnd(R.s), z: rnd(R.z), sz: R.s && R.z ? rnd(R.s / R.z, 2) : null, call: rnd(R.call), callSemis: rnd(R.callSemis) };
+          if (c.mpt > (S.mptBest || 0)) S.mptBest = c.mpt;
+          S.checks.push(c); save(); addCoins(20);
+          report(S.checks.length - 1, true);
+        }
+      });
+  });
+}
+function rnd(x, d) { return x == null || !isFinite(x) ? null : +x.toFixed(d == null ? 1 : d); }
+
+/* turn the numbers into traffic lights + plain words */
+function assess(i) {
+  var c = S.checks[i], prev = i > 0 ? S.checks[i - 1] : null, first = S.checks[0], items = [];
+  function tr(k) { if (!prev || prev[k] == null || c[k] == null) return ''; var d = c[k] - prev[k]; return Math.abs(d) < 0.05 * Math.abs(prev[k] || 1) ? ' <span class="tr">＝</span>' : d > 0 ? ' <span class="tr up">▲</span>' : ' <span class="tr dn">▼</span>'; }
+  if (c.mpt != null) items.push({ k: 'mpt', ic: '🌬️', t: 'אורך נשימה', val: c.mpt + ' שניות' + tr('mpt'), lvl: c.mpt >= 12 ? 'g' : c.mpt >= 8 ? 'y' : 'o',
+    msg: c.mpt >= 12 ? 'מצוין! יש לך מספיק אוויר למשפטים ארוכים.' : c.mpt >= 8 ? 'סביר. עם תרגול הנשימה תוכלי להחזיק יותר זמן.' : 'קצר יחסית – הקול "נגמר" מהר. תרגול נשימה ארוכה יעזור.' });
+  if (c.sz != null) items.push({ k: 'sz', ic: '🐍', t: 'סגירת מיתרי הקול (ס/ז)', val: c.sz + tr('sz'), lvl: c.sz <= 1.2 ? 'g' : c.sz <= 1.5 ? 'y' : 'o',
+    msg: c.sz <= 1.2 ? 'המיתרים נסגרים יפה כשאת מדברת.' : c.sz <= 1.5 ? 'גבולי – קצת אוויר בורח בזמן הקול. זמזום וקשית עוזרים.' : 'נראה שאוויר בורח בין המיתרים בזמן קול (זה מתאים לצלקת). זמזום וקשית הם התרגיל הכי טוב לזה.' });
+  if (c.cpp != null) {
+    var dC = first && first !== c && first.cpp != null ? c.cpp - first.cpp : null;
+    items.push({ k: 'cpp', ic: '✨', t: 'בהירות הקול', val: c.cpp + tr('cpp'), lvl: dC == null ? 'n' : dC >= 1 ? 'g' : dC <= -1.5 ? 'o' : 'n',
+      msg: dC == null ? 'נקודת התחלה. מהבדיקה הבאה נראה אם הקול נעשה פחות צרוד.' : dC >= 1 ? 'הקול בהיר יותר מאשר בבדיקה הראשונה – פחות צרידות ✨' : dC <= -1.5 ? 'פחות בהיר מבבדיקה הראשונה. אולי הקול עייף היום? מנוחה ומים.' : 'דומה לבדיקה הראשונה.' });
+  }
+  if (c.pitchSd != null) items.push({ k: 'sd', ic: '🎵', t: 'יציבות הצליל', val: c.pitchSd < 0.6 ? 'יציב' : c.pitchSd < 1.2 ? 'קצת רועד' : 'לא יציב', lvl: c.pitchSd < 0.6 ? 'g' : c.pitchSd < 1.2 ? 'y' : 'o',
+    msg: c.pitchSd < 0.6 ? 'הצליל נשאר יציב לאורך "אהההה".' : 'הצליל קצת "רועד". זמזום רך וארוך עוזר לייצב.' });
+  if (c.call != null) items.push({ k: 'call', ic: '📣', t: 'רזרבת עוצמה', val: '+' + Math.max(0, c.call).toFixed(0) + ' dB' + tr('call'), lvl: c.call >= 10 ? 'g' : c.call >= 5 ? 'y' : 'o',
+    msg: (c.call >= 10 ? 'כשצריך, את יודעת להגביר הרבה מעל הקול הרגיל.' : c.call >= 5 ? 'את מגבירה קצת – יש עוד מקום לגדול.' : 'הקול החזק כמעט כמו הקול הרגיל. "עד קצה הכיתה" נועד בדיוק לזה.') +
+      (c.callSemis > 6 ? ' ⚠️ בקריאה הצליל קפץ גבוה – סימן למאמץ בגרון.' : '') });
+  var lastF = S.fields.length ? S.fields[S.fields.length - 1] : null;
+  items.push(lastF ? { k: 'noise', ic: '🏫', t: 'ברעש (' + placeOf(lastF.place)[2] + ')', val: fmtD(lastF.d2), lvl: lastF.d2 >= 2 ? 'g' : lastF.d2 >= 1 ? 'y' : 'o',
+    msg: 'בבדיקה בשטח האחרונה, בקול של כיתה שמעו אותך בבירור ' + fmtD(lastF.d2) + '.' } : { k: 'noise', ic: '🏫', t: 'ברעש', val: '–', lvl: 'n', msg: 'עוד לא עשית בדיקה בשטח. נסי בכיתה או בחוג!' });
+  var bad = items.filter(function (x) { return x.lvl === 'o'; }).length, mid = items.filter(function (x) { return x.lvl === 'y'; }).length;
+  var head = bad === 0 && mid <= 1 ? ['😀', 'הקול שלך במצב טוב!'] : bad <= 2 ? ['🙂', 'יש הרבה דברים טובים – ויש על מה לעבוד'] : ['💪', 'יש לנו תוכנית אימון בשבילך'];
+  var REC = { mpt: '🌬️ הנשימה הארוכה', sz: '🎈 בלון הזמזום (עם קשית)', sd: '🎈 בלון הזמזום', call: '📣 עד קצה הכיתה', noise: '📣 עד קצה הכיתה – עם רעש', cpp: '💧 מנוחה, מים וחימום עדין' };
+  var focus = []; items.forEach(function (x) { if ((x.lvl === 'o' || x.lvl === 'y') && REC[x.k] && focus.indexOf(REC[x.k]) < 0) focus.push(REC[x.k]); });
+  var warn = prev && c.mpt != null && prev.mpt && c.mpt < prev.mpt * 0.75 && c.cpp != null && prev.cpp != null && c.cpp < prev.cpp - 1.5;
+  return { c: c, items: items, head: head, focus: focus, warn: warn };
+}
+function report(i, fresh) {
+  var A = assess(i), c = A.c, LV = { g: 'טוב', y: 'בדרך', o: 'לחזק', n: '' };
+  show(topbar('🩺 מצב הקול שלי', true) + '<div class="wrap">' +
+    '<div class="hero"><img class="bob" src="' + mon(S.buddy) + '" alt=""><div class="bubble"><div style="font-size:30px">' + A.head[0] + '</div><b>' + A.head[1] + '</b><br><span class="muted">בדיקה מתאריך ' + c.date + (c.noisy ? ' · ⚠️ היה רעש בחדר' : '') + '</span></div></div>' +
+    A.items.map(function (x) { return '<div class="mcard ' + x.lvl + '"><span class="mic">' + x.ic + '</span><div><b>' + x.t + '</b> ' + (LV[x.lvl] ? '<span class="lv">' + LV[x.lvl] + '</span>' : '') + '<div class="mval">' + x.val + '</div><div class="mmsg">' + x.msg + '</div></div></div>'; }).join('') +
+    (A.focus.length ? '<div class="card"><b>🎯 על מה כדאי להתאמן השבוע:</b><ul style="margin:8px 0 0;padding-inline-start:20px">' + A.focus.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul></div>' : '') +
+    '<details class="card note"><summary><b>להורים ולקלינאית</b></summary>' +
+    (A.warn ? '<p>⚠️ <b>ירידה ניכרת</b> באורך הנשימה ובבהירות הקול מאז הבדיקה הקודמת. אם זה חוזר בבדיקה נוספת – כדאי לפנות לקלינאית / רופא אא"ג.</p>' : '') +
+    '<table class="raw">' + [['MPT (שניות)', c.mpt], ['/s/ (שניות)', c.s], ['/z/ (שניות)', c.z], ['יחס s/z', c.sz], ['CPP (יחידות האפליקציה)', c.cpp], ['גובה צליל (Hz)', c.pitch], ['סטיית צליל (טונים)', c.pitchSd], ['קריאה מעל הנוח (dB)', c.call], ['קפיצת צליל בקריאה (טונים)', c.callSemis]]
+      .map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + (r[1] == null ? '–' : r[1]) + '</td></tr>'; }).join('') + '</table>' +
+    '<p class="muted">הערכה של אפליקציה עם מיקרופון טלפון – לא אבחון. CPP מחושב בשיטה שונה מתוכנות קליניות, ולכן חשובה המגמה לאורך זמן ולא הערך הבודד. ספי ה"רמזור" מבוססים על נורמות כלליות לילדים ומבוגרים.</p></details>' +
+    '<div class="row">' + (fresh ? '' : '<button class="btn ghost" id="nw">🩺 בדיקה חדשה</button>') + '<button class="btn big leaf" id="hm">' + (fresh ? 'יופי! לבית ➜' : 'לבית') + '</button></div></div>', function () {
+      bindTop(); if (fresh) { Snd.win(); confetti(); }
+      var nw = $('#nw'); if (nw) nw.onclick = function () { Snd.tap(); begin('check', checkup); };
+      $('#hm').onclick = function () { Snd.tap(); home(); };
+    });
+}
+/* home card: latest status, nudges a new check after a week */
+function statusCard() {
+  if (!S.checks.length) return '<button class="stcard" id="stCard"><span class="ic">🩺</span><span><b>מה מצב הקול שלי?</b>עשי בדיקת מצב ראשונה (3 דקות) וקבלי דוח 📋</span></button>';
+  var i = S.checks.length - 1, A = assess(i), days = Math.round((new Date(today()) - new Date(A.c.date)) / 864e5);
+  return '<button class="stcard" id="stCard"><span class="ic">' + A.head[0] + '</span><span><b>' + A.head[1] + '</b>' +
+    (days >= 7 ? '⏰ עברו ' + days + ' ימים – הגיע הזמן לבדיקת מצב חדשה!' : 'הבדיקה האחרונה: ' + (days === 0 ? 'היום' : 'לפני ' + days + ' ימים') + ' · לחצי לדוח') + '</span></button>';
+}
+
 /* ---------------- progress ---------------- */
 function progress() {
   var keys = Object.keys(S.days).sort(), last = keys.slice(-21);
@@ -603,9 +941,14 @@ function progress() {
     '<div class="stats"><div class="stat"><b>' + trained + '</b><span>ימי אימון</span></div><div class="stat"><b>' + (S.mptBest ? S.mptBest.toFixed(1) : '–') + '</b><span>שיא נשימה</span></div><div class="stat"><b>' + (S.ladderMax ? LEVELS[S.ladderMax - 1].icon : '–') + '</b><span>רמת קול שיא</span></div></div>' +
     '<div class="chart"><h3>🌬️ הנשימה הארוכה (שניות)</h3>' + lineChart(mpt, '#4CBF5F', false) + '</div>' +
     '<div class="chart"><h3>📣 רמת הקול שהגעת אליה</h3>' + lineChart(lad, '#FF9F1C', true) + '</div>' +
+    '<div class="chart"><h3>✨ בהירות הקול (בדיקות מצב)</h3>' + lineChart(S.checks.filter(function (c) { return c.cpp != null; }).map(function (c) { return { x: c.date, y: c.cpp }; }), '#2FA0EA', false) +
+    (S.checks.length ? '<div class="row" style="margin-top:6px">' + S.checks.slice(-6).map(function (c, j, arr) { var idx = S.checks.length - arr.length + j; return '<button class="btn ghost sm" data-rep="' + idx + '">🩺 ' + c.date.slice(8) + '/' + c.date.slice(5, 7) + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+    '<div class="chart"><h3>🏫 בדיקות בשטח – שומעים אותי בבירור עד…</h3>' + (S.fields.length ? S.fields.slice(-6).reverse().map(function (f, j) { var pl = placeOf(f.place); return '<button class="frow" data-f="' + (S.fields.length - 1 - j) + '"><span>' + pl[1] + ' ' + pl[2] + ' · ' + f.date.slice(8) + '/' + f.date.slice(5, 7) + '</span><b>📣 ' + fmtD(f.d2) + '</b></button>'; }).join('') : '<p class="muted">עוד אין בדיקות בשטח. נסי בכיתה או בחוג 🙂</p>') + '</div>' +
     '<div class="chart"><h3>📅 28 הימים האחרונים</h3><div class="cal">' + cal + '</div></div>' +
     '<div class="row" style="margin-top:14px"><button class="btn ghost sm" id="csv">⬇️ ייצוא נתונים לקלינאית (CSV)</button></div></div>', function () {
       bindTop(); $('#csv').onclick = exportCSV;
+      $$('[data-rep]').forEach(function (b) { b.onclick = function () { Snd.tap(); report(+b.dataset.rep); }; });
+      $$('[data-f]').forEach(function (b) { b.onclick = function () { Snd.tap(); fieldReport(+b.dataset.f); }; });
     });
 }
 function lineChart(pts, col, isLevel) {
@@ -630,6 +973,10 @@ function exportCSV() {
     var d = S.days[k];
     rows.push([k, d.mpt ? d.mpt.toFixed(1) : '', d.balloon ? d.balloon.toFixed(1) : '', d.ladder || '', d.ladOk || '', d.ladTry || '', d.fatB != null ? d.fatB : '', d.fatA != null ? d.fatA : '', S.micDay[k] ? (S.micDay[k] / 60).toFixed(1) : '', d.done ? 1 : 0]);
   });
+  rows.push([]); rows.push(['# voice check-ups']); rows.push(['date', 'mpt_sec', 's_sec', 'z_sec', 's_z_ratio', 'cpp_app_units', 'pitch_Hz', 'pitch_sd_semitones', 'call_above_comfort_dB', 'call_pitch_jump_semitones', 'room_noisy']);
+  S.checks.forEach(function (c) { rows.push([c.date, c.mpt, c.s, c.z, c.sz, c.cpp, c.pitch, c.pitchSd, c.call, c.callSemis, c.noisy ? 1 : 0].map(function (x) { return x == null ? '' : x; })); });
+  rows.push([]); rows.push(['# field checks (dB relative to comfortable voice; distance in m = estimate for SNR>=6dB)']); rows.push(['date', 'place', 'noise_rel_dB', 'normal_voice_rel_dB', 'class_voice_rel_dB', 'snr_normal_dB', 'snr_class_dB', 'clear_dist_normal_m', 'clear_dist_class_m', 'strain']);
+  S.fields.forEach(function (f) { rows.push([f.date, f.place, f.n, f.v1, f.v2, f.snr1, f.snr2, f.d1, f.d2, f.strain ? 1 : 0]); });
   var meta = '# baseline_dBFS=' + (S.base || 0).toFixed(1) + ' noise_dBFS=' + S.noise.toFixed(1) + ' habitual_pitch_Hz=' + Math.round(S.habit) + ' level_step_dB=' + S.step + ' calibrated=' + S.calDay + '\n';
   var blob = new Blob(['﻿' + meta + rows.map(function (r) { return r.join(','); }).join('\n')], { type: 'text/csv' });
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'voice-progress-' + today() + '.csv'; a.click();
