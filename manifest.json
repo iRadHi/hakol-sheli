@@ -1,0 +1,11 @@
+{
+  "name": "הקול שלי – אימון קול",
+  "short_name": "הקול שלי",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F0FF",
+  "theme_color": "#7B5CF0",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
