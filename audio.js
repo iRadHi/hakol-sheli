@@ -38,7 +38,10 @@ var Mic = {
     var hasP = p.f > 0 && db > this.nf + 6;
     // a hoarse voice may defeat pitch tracking, so clearly-above-noise sound also counts as voice
     var voiced = hasP || db > this.nf + 14;
-    return { db: db, nf: this.nf, v: voiced ? minusNoise(db, this.nf) : -100, f: hasP ? p.f : 0, voiced: voiced };
+    // h = harmonics-to-noise ratio (dB): how much of the sound is clean tone vs. breathy air noise.
+    // voiced but no detectable period = very irregular/breathy sound -> 0
+    var h = hasP ? hnr(b, this.sr / p.f) : voiced ? 0 : null;
+    return { db: db, nf: this.nf, v: voiced ? minusNoise(db, this.nf) : -100, f: hasP ? p.f : 0, voiced: voiced, h: h };
   },
   cpp: function () { return cpp(this.buf, this.sr); }
 };
@@ -57,6 +60,21 @@ function yin(b, sr, d) {
   var a = d[tau - 1], m = d[tau], c = d[tau + 1], den = a - 2 * m + c, sh = den ? (a - c) / (2 * den) : 0;
   if (!isFinite(sh) || Math.abs(sh) > 1) sh = 0;
   return { f: sr / (tau + sh) };
+}
+
+/* Harmonics-to-noise ratio from the normalized autocorrelation at the pitch period
+   (Boersma 1993 idea, simplified). Breathy voice = air leaking through the folds = more noise = lower HNR.
+   Like CPP, absolute numbers depend on mic and room – compare her to herself. */
+function hnr(b, T) {
+  var W = 1024, best = 0, t0 = Math.round(T);
+  for (var t = t0 - 1; t <= t0 + 1; t++) {
+    if (t < 1 || t + W > b.length) continue;
+    var xy = 0, xx = 0, yy = 0;
+    for (var i = 0; i < W; i++) { xy += b[i] * b[i + t]; xx += b[i] * b[i]; yy += b[i + t] * b[i + t]; }
+    var r = xy / Math.sqrt(xx * yy + 1e-20); if (r > best) best = r;
+  }
+  best = Math.min(best, 0.999);
+  return best <= 0 ? 0 : Math.max(0, 10 * Math.log10(best / (1 - best)));
 }
 
 /* Cepstral Peak Prominence – the standard acoustic measure of hoarseness.

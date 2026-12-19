@@ -144,6 +144,7 @@ var HOWTO = {
   mpt: { t: '🌬️ הנשימה הארוכה', steps: [['🪑', 'שבי זקוף, כתפיים רפויות.'], ['👆', 'לחצי על <b>"מוכנה!"</b> – תהיה ספירה 3, 2, 1.'], ['🌬️', 'בזמן הספירה – קחי נשימה עמוקה מהבטן.'], ['🗣️', 'כשכתוב <b>"עכשיו!"</b> – אמרי <b>"אהההה"</b> רגוע וארוך, בקול רגיל.'], ['✋', 'נגמר האוויר – פשוט עוצרים. יש 3 ניסיונות.']], tip: 'זה לא תחרות חוזק – זה תחרות זמן. קול רגיל ונוח.' },
   ladder: { t: '📣 עד קצה הכיתה', steps: [['📖', 'למטה מופיעה מילה או משפט.'], ['🎯', 'החבר עם ה־🎯 מעל הראש – אליו הקול צריך להגיע.'], ['🗣️', 'אמרי את המילה <b>פעם אחת</b>, בקול מלא ונוח, ואז חכי רגע.'], ['📊', 'הפס בצד שמאל מראה כמה חזק הקול. <b>האזור הירוק</b> = בדיוק טוב.'], ['👂', 'החבר שמע? מקבלים מטבעות. 2 הצלחות ברצף = עולים רמה, והחבר הבא רחוק יותר.']], tip: 'קול חזק בא מהבטן ומהשפתיים, לא מהגרון. צעקה לא מקבלת נקודות 🙂' },
   field: { t: '🏫 בדיקה בשטח', steps: [['📍', 'עשי את הבדיקה במקום עם רעש אמיתי – כיתה, חוג, צופים.'], ['📱', 'החזיקי את הטלפון כ־30 ס״מ מהפה (אורך של סרגל).'], ['🤫', 'שלב 1: שתקי 4 שניות – האפליקציה מודדת את הרעש מסביב.'], ['🗣️', 'שלב 2: קראי את המשפט בקול <b>הרגיל</b> שלך, כמו בשיחה עם חברה.'], ['📣', 'שלב 3: קראי שוב בקול <b>"של כיתה"</b> – חזק יותר אבל נוח.']], tip: 'בסוף תראי עד איזה מרחק שומעים אותך ברעש הזה.' },
+  clar: { t: '💎 קול צלול', steps: [['📱', 'הטלפון כ־30 ס״מ מהפה, בחדר שקט.'], ['🐝', 'התחילי ב<b>"ממממ"</b> והרגישי זמזום בשפתיים ובאף.'], ['👄', 'פתחי לאט ל<b>"מממאאאא"</b> – בקול הרגיל והנוח שלך.'], ['💎', 'המחוג מראה כמה הקול צלול. כשהוא עובר את ה־🎯 והפס ירוק – היהלום מאיר ואת אוספת מטבעות.'], ['💨', 'יוצאים ענני אוויר? יש הרבה אוויר בקול. זמזמי יותר "קדימה" – לא חזק יותר.']], tip: 'הזמזום הראשון בפעם הראשונה רק מוצא את נקודת הפתיחה שלך. הגברה או לחיצה בגרון לא מקבלות נקודות 🙂' },
   check: { t: '🩺 בדיקת מצב הקול', steps: [['🤫', 'מקום שקט, הטלפון כ־30 ס״מ מהפה.'], ['1️⃣', '"אהההה" רגיל – 4 שניות.'], ['2️⃣', '"אהההה" הכי ארוך שאפשר.'], ['3️⃣', '"סססס" ארוך, ואז "זזזז" ארוך.'], ['4️⃣', 'קריאה "היי!" – כאילו קוראים לחברה בצד השני של החצר.']], tip: 'כל שלב מוסבר על המסך. בסוף מקבלים דוח "מצב הקול שלי". לוקח כ־3 דקות.' }
 };
 function howto(key, go) {
@@ -265,6 +266,7 @@ function home() {
     tile('balloon', '🎈', 'בלון הזמזום', 'חימום רך עם "ממממ"', '#7FD0EE') +
     tile('mpt', '🌬️', 'הנשימה הארוכה', 'כמה זמן תחזיקי "אהההה"?', '#4CBF5F') +
     tile('ladder', '📣', 'עד קצה הכיתה', 'שכולם ישמעו אותך!', '#FF9F1C') +
+    tile('clar', '💎', 'קול צלול', 'פחות אוויר, יותר קול', '#3FB8C9') +
     tile('check', '🩺', 'בדיקת מצב', 'מה מצב הקול שלי?', '#2FA0EA') +
     tile('field', '🏫', 'בדיקה בשטח', 'שומעים אותי בכיתה? בחוג?', '#4E5E80') +
     tile('meter', '📊', 'מד הקול', 'רואים את הקול בזמן אמת', '#7B5CF0') +
@@ -282,6 +284,7 @@ function home() {
         if (k === 'balloon') begin('balloon', function () { withMic(function () { balloonEx(solo); }); });
         if (k === 'mpt') begin('mpt', function () { withMic(function () { mptEx(solo); }); });
         if (k === 'ladder') begin('ladder', function () { ladderEx(solo); });
+        if (k === 'clar') begin('clar', function () { withMic(function () { clarEx(solo); }); });
         if (k === 'check') begin('check', checkup);
         if (k === 'field') begin('field', field);
         if (k === 'meter') withMic(meter);
@@ -644,6 +647,89 @@ function sceneSelect(opt) {
 }
 
 /* =========================================================
+   💎 קול צלול – less breathiness WITHOUT pressing.
+   Live clarity (HNR) meter; credit only when the voice is clear AND
+   comfortable (not louder than base+8 dB, pitch near habitual).
+   Target adapts to her own level, so it's always reachable.
+   ========================================================= */
+var CLAR_MAX = 25; // HNR dB shown as a full meter
+var CLAR_TIPS = ['הרגישי את הזמזום בשפתיים ובאף – שם הקול "צלול" 🐝', 'התחילי ב"ממממ" ורק אז פתחי לאט ל"אאאא"', 'קצת פחות אוויר – כאילו את מספרת סוד ברור, לא לוחשת', 'דמייני שהקול יוצא קדימה, לא נשאר בגרון'];
+function clarEx(opt) {
+  opt.again = function () { clarEx(opt); };
+  var reps = opt.daily ? 3 : 5, rep = 0, coins = 0, out = [], first = !S.clarT;
+  var target = S.clarT || 12;
+  function pct(x) { return Math.max(0, Math.min(100, x / CLAR_MAX * 100)); }
+  show(topbar('💎 קול צלול' + stepTag(opt), true, 1) + '<div class="wrap"><div class="instr">זמזמי <b>"ממממ"</b> ופתחי לאט ל<b>"מממאאאא"</b> – בקול הרגיל והנוח שלך. המחוג מראה כמה הקול <b>צלול</b>: 💨 = הרבה אוויר, 💎 = צלול.' +
+    '<span class="tip">לא מגבירים ולא לוחצים בגרון! קול צלול בא מזמזום קדימה – בשפתיים ובאף.</span></div>' +
+    '<div class="hud"><span id="rp"></span>' + CHIP + '</div>' +
+    '<div class="gauge" id="gg"><i id="gi"></i><div class="mk" id="tg"><span>🎯</span></div><div class="mk" style="right:2%;background:none"><span>💨</span></div><div class="mk" style="right:96%;background:none"><span>💎</span></div></div>' +
+    '<div class="stage"><div class="say hide" id="say"></div><canvas class="scene" id="cv" style="height:220px"></canvas></div>' +
+    '<div class="bigtime" id="bt" style="margin-top:12px">0.0</div><p class="center muted">שניות של קול צלול בזמזום הזה</p></div>', function () {
+      bindTop(function () { howto('clar', function () { withMic(function () { clarEx(opt); }); }); });
+      var C = canvas($('#cv')), g = C.g, w = C.w, h = C.h, v = new Voice(400);
+      var hs = 0, clearT = 0, voicedT = 0, frames = [], badT = 0, tipI = 0, coinT = 0, glow = 0, puffs = [], sparks = [];
+      var bud = im(mon(S.buddy)), puffI = im(IMG.puff);
+      function hud() { $('#rp').textContent = 'זמזום ' + Math.min(rep + 1, reps) + '/' + reps; $('#tg').style.right = pct(target) + '%'; }
+      hud(); say('כשאת מוכנה – "ממממ…אאאא" 🎵');
+      cleanup = loop(function (dt, now) {
+        var r = Mic.read(), ev = v.update(r, now), on = v.active;
+        hearChip(r);
+        var loud = on && r.v - S.base > 8, high = on && r.f && S.habit && semis(r.f, S.habit) > 5;
+        if (on && r.h != null) { hs += (r.h - hs) * Math.min(1, dt * 4); frames.push(r.h); voicedT += dt; }
+        else if (!on) hs += (0 - hs) * Math.min(1, dt * 3);
+        var good = on && r.h != null && hs >= target && !loud && !high;
+        $('#gi').style.width = pct(hs) + '%';
+        $('#gi').style.background = good ? 'linear-gradient(270deg,#B8F0C0,#4CBF5F)' : '';
+        if (good) {
+          clearT += dt; coinT += dt; glow = Math.min(1, glow + dt * 2);
+          if (coinT >= 1) { coinT = 0; coins++; Snd.coin(); sparks.push({ x: w / 2, y: h * 0.4, vx: 0, vy: -60, t: 1, txt: '+1' }); }
+        } else glow = Math.max(0, glow - dt * 1.5);
+        if (on && !good && hs < target) { if (Math.random() < dt * 3) puffs.push({ x: w / 2 - 40, y: h * 0.55, vx: -40 - Math.random() * 50, vy: -10 - Math.random() * 20, t: 1.4 }); }
+        if (on) {
+          $('#bt').textContent = clearT.toFixed(1);
+          if (loud) say('בעדינות 🙂 לא צריך חזק – רק צלול', 1400);
+          else if (high) say('בצליל הרגיל שלך, לא גבוה 🎵', 1400);
+          else if (!good) { badT += dt; if (badT > 2.5) { badT = 0; say(CLAR_TIPS[tipI++ % CLAR_TIPS.length], 2600); } }
+          else badT = 0;
+        }
+        if (ev === 'start') { hideSay(); clearT = 0; voicedT = 0; frames = []; badT = 0; }
+        if (ev === 'end') {
+          if (v.dur >= 1.5 && frames.length > 10) {
+            var m = median(frames), share = voicedT ? clearT / voicedT : 0;
+            out.push({ m: m, share: share, clear: clearT }); rep++;
+            if (first && rep === 1) { target = Math.max(6, Math.min(22, m)); hud(); say('מצאתי את נקודת הפתיחה שלך 🎯 עכשיו נסי שהמחוג יעבור אותה', 3000); }
+            else if (share >= 0.6) { Snd.star(1); coins += 2; say('צלול! ⭐ נשימה, ועוד זמזום', 2200); }
+            else say('יפה! נשימה, ועוד אחד – ' + CLAR_TIPS[tipI++ % CLAR_TIPS.length], 3000);
+            if (rep >= reps) return finish();
+            hud();
+          } else if (v.dur > 0.3) say('קצת יותר ארוך – לפחות 2 שניות 🙂', 2000);
+          $('#bt').textContent = '0.0';
+        }
+        // draw: a gem that lights up with clear voice; air puffs escape when breathy
+        var bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#2A2350'); bg.addColorStop(1, '#4E5E80'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+        var cx = w / 2, cy = h * 0.42, R = 38 + glow * 10 + (on ? Math.sin(now / 120) * 2 : 0);
+        if (glow > 0) { var rg = g.createRadialGradient(cx, cy, 5, cx, cy, R * 2.6); rg.addColorStop(0, 'rgba(127,208,238,' + (0.7 * glow) + ')'); rg.addColorStop(1, 'rgba(127,208,238,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, h); }
+        g.fillStyle = glow > 0.1 ? '#7FD0EE' : '#8C89A8'; g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx + R * 0.8, cy - R * 0.3); g.lineTo(cx, cy + R); g.lineTo(cx - R * 0.8, cy - R * 0.3); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,' + (0.25 + glow * 0.5) + ')'; g.beginPath(); g.moveTo(cx, cy - R); g.lineTo(cx + R * 0.8, cy - R * 0.3); g.lineTo(cx, cy - R * 0.1); g.lineTo(cx - R * 0.8, cy - R * 0.3); g.closePath(); g.fill();
+        if (bud.complete) g.drawImage(bud, cx - 30, h - 72, 60, 60);
+        for (var j = puffs.length - 1; j >= 0; j--) { var p = puffs[j]; p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t <= 0) { puffs.splice(j, 1); continue; } if (puffI.complete) { g.globalAlpha = p.t / 1.4 * 0.8; g.drawImage(puffI, p.x - 15, p.y - 10, 30, 20); g.globalAlpha = 1; } }
+        for (var s = sparks.length - 1; s >= 0; s--) { var q = sparks[s]; q.t -= dt; q.y += q.vy * dt; if (q.t <= 0) { sparks.splice(s, 1); continue; } g.globalAlpha = q.t; g.fillStyle = '#FFC940'; g.font = '800 18px Rubik'; g.fillText(q.txt, q.x - 10, q.y - 50); g.globalAlpha = 1; }
+      });
+      function finish() {
+        cleanup(); cleanup = null;
+        var scored = first ? out.slice(1) : out, avg = scored.length ? scored.reduce(function (a, o) { return a + o.share; }, 0) / scored.length : 0;
+        var old = S.clarT;
+        if (!first) target += avg >= 0.6 ? 0.5 : avg < 0.25 ? -0.5 : 0;   // slow, gentle adaptation
+        S.clarT = Math.max(6, Math.min(22, Math.round(target * 10) / 10));
+        var d = day(); d.clar = Math.max(d.clar || 0, Math.round(median(out.map(function (o) { return o.m; })) * 10) / 10); save();
+        var body = out.map(function (o, i) { return 'זמזום ' + (i + 1) + ': ' + (first && i === 0 ? 'נקודת פתיחה 🎯' : '<b>' + Math.round(o.share * 100) + '%</b> צלול (' + o.clear.toFixed(1) + ' שניות)' + (o.share >= 0.6 ? ' ⭐' : '')); }).join('<br>') +
+          (old && S.clarT > old ? '<br><br>🎯 היעד עלה קצת – הקול שלך נעשה צלול יותר!' : '');
+        results(opt, '💎 קול צלול', body, coins, false);
+      }
+    });
+}
+
+/* =========================================================
    4) מד הקול – live loudness + pitch view (also for the clinician)
    ========================================================= */
 function meter() {
@@ -787,7 +873,7 @@ var CHECK_STEPS = [
 ];
 function checkup() {
   withMic(function () {
-    var R = { tries: {} }, si = 0, ph = 'auto', t = 0, nz = [], aa = { vt: 0, v: [], f: [], c: [], n: 0 }, v = null, cnt = 0, waitT = 0, calls = [];
+    var R = { tries: {} }, si = 0, ph = 'auto', t = 0, nz = [], aa = { vt: 0, v: [], f: [], c: [], h: [], n: 0 }, v = null, cnt = 0, waitT = 0, calls = [];
     show(topbar('🩺 בדיקת מצב', true, 1) + '<div class="wrap"><div class="dots" id="dots"></div><h2 class="center" id="stt"></h2><div class="instr center" id="sti"></div>' +
       '<div class="calib"><div class="ring" id="ring" style="--p:0"><span id="rv"></span></div>' + CHIP + '<div class="say hide" id="say" style="position:static;transform:none"></div>' +
       '<button class="btn big" id="go" style="display:none">מוכנה! 🌬️</button></div></div>', function () {
@@ -813,10 +899,10 @@ function checkup() {
           if (st.k === 'aa') {
             if (r.voiced) {
               aa.vt += dt; aa.n++; ring(aa.vt / 4);
-              if (aa.vt > 0.4) { aa.v.push(r.v); if (r.f) aa.f.push(r.f); if (r.f && aa.n % 3 === 0) aa.c.push(Mic.cpp()); }
+              if (aa.vt > 0.4) { aa.v.push(r.v); if (r.h != null) aa.h.push(r.h); if (r.f) aa.f.push(r.f); if (r.f && aa.n % 3 === 0) aa.c.push(Mic.cpp()); }
               if (aa.vt >= 4) {
                 var pm = median(aa.f);
-                R.aaLvl = median(aa.v) - S.base; R.pitch = pm; R.pitchSd = pm ? sd(aa.f.map(function (x) { return semis(x, pm); })) : null; R.cpp = aa.c.length ? median(aa.c) : null;
+                R.aaLvl = median(aa.v) - S.base; R.pitch = pm; R.pitchSd = pm ? sd(aa.f.map(function (x) { return semis(x, pm); })) : null; R.cpp = aa.c.length ? median(aa.c) : null; R.hnr = aa.h.length ? median(aa.h) : null;
                 Snd.correct(); next();
               }
             }
@@ -865,7 +951,7 @@ function checkup() {
         }
         function finish() {
           cleanup(); cleanup = null; Mic.freeze = false; Mic.stop();
-          var c = { date: today(), noisy: !!R.noisy, aaLvl: rnd(R.aaLvl), pitch: R.pitch ? Math.round(R.pitch) : null, pitchSd: rnd(R.pitchSd, 2), cpp: rnd(R.cpp),
+          var c = { date: today(), noisy: !!R.noisy, aaLvl: rnd(R.aaLvl), pitch: R.pitch ? Math.round(R.pitch) : null, pitchSd: rnd(R.pitchSd, 2), cpp: rnd(R.cpp), hnr: rnd(R.hnr),
             mpt: rnd(R.mpt), s: rnd(R.s), z: rnd(R.z), sz: R.s && R.z ? rnd(R.s / R.z, 2) : null, call: rnd(R.call), callSemis: rnd(R.callSemis) };
           if (c.mpt > (S.mptBest || 0)) S.mptBest = c.mpt;
           S.checks.push(c); save(); addCoins(20);
@@ -884,6 +970,11 @@ function assess(i) {
     msg: c.mpt >= 12 ? 'מצוין! יש לך מספיק אוויר למשפטים ארוכים.' : c.mpt >= 8 ? 'סביר. עם תרגול הנשימה תוכלי להחזיק יותר זמן.' : 'קצר יחסית – הקול "נגמר" מהר. תרגול נשימה ארוכה יעזור.' });
   if (c.sz != null) items.push({ k: 'sz', ic: '🐍', t: 'סגירת מיתרי הקול (ס/ז)', val: c.sz + tr('sz'), lvl: c.sz <= 1.2 ? 'g' : c.sz <= 1.5 ? 'y' : 'o',
     msg: c.sz <= 1.2 ? 'המיתרים נסגרים יפה כשאת מדברת.' : c.sz <= 1.5 ? 'גבולי – קצת אוויר בורח בזמן הקול. זמזום וקשית עוזרים.' : 'נראה שאוויר בורח בין המיתרים בזמן קול (זה מתאים לצלקת). זמזום וקשית הם התרגיל הכי טוב לזה.' });
+  if (c.hnr != null) {
+    var lowSz = c.sz != null && c.sz > 1.5;
+    items.push({ k: 'air', ic: '💨', t: 'אוויר בקול', val: (c.hnr >= 15 ? 'מעט אוויר' : c.hnr >= 10 ? 'קצת אוויר' : 'הרבה אוויר') + tr('hnr'), lvl: c.hnr >= 15 ? 'g' : c.hnr >= 10 ? 'y' : 'o',
+      msg: (c.hnr >= 15 ? 'רוב הקול הוא צליל נקי – מעט אוויר בורח.' : c.hnr >= 10 ? 'יש קצת "אוויר" ברקע של הקול. תרגול "קול צלול" יעזור.' : 'הרבה אוויר נשמע בקול – כנראה המיתרים לא נסגרים עד הסוף.' + (lowSz ? ' גם בדיקת ס/ז מראה את זה.' : '') + ' "קול צלול" וזמזום הם התרגילים לזה – בלי ללחוץ בגרון.') });
+  }
   if (c.cpp != null) {
     var dC = first && first !== c && first.cpp != null ? c.cpp - first.cpp : null;
     items.push({ k: 'cpp', ic: '✨', t: 'בהירות הקול', val: c.cpp + tr('cpp'), lvl: dC == null ? 'n' : dC >= 1 ? 'g' : dC <= -1.5 ? 'o' : 'n',
@@ -899,7 +990,7 @@ function assess(i) {
     msg: 'בבדיקה בשטח האחרונה, בקול של כיתה שמעו אותך בבירור ' + fmtD(lastF.d2) + '.' } : { k: 'noise', ic: '🏫', t: 'ברעש', val: '–', lvl: 'n', msg: 'עוד לא עשית בדיקה בשטח. נסי בכיתה או בחוג!' });
   var bad = items.filter(function (x) { return x.lvl === 'o'; }).length, mid = items.filter(function (x) { return x.lvl === 'y'; }).length;
   var head = bad === 0 && mid <= 1 ? ['😀', 'הקול שלך במצב טוב!'] : bad <= 2 ? ['🙂', 'יש הרבה דברים טובים – ויש על מה לעבוד'] : ['💪', 'יש לנו תוכנית אימון בשבילך'];
-  var REC = { mpt: '🌬️ הנשימה הארוכה', sz: '🎈 בלון הזמזום (עם קשית)', sd: '🎈 בלון הזמזום', call: '📣 עד קצה הכיתה', noise: '📣 עד קצה הכיתה – עם רעש', cpp: '💧 מנוחה, מים וחימום עדין' };
+  var REC = { mpt: '🌬️ הנשימה הארוכה', air: '💎 קול צלול', sz: '🎈 בלון הזמזום (עם קשית)', sd: '🎈 בלון הזמזום', call: '📣 עד קצה הכיתה', noise: '📣 עד קצה הכיתה – עם רעש', cpp: '💧 מנוחה, מים וחימום עדין' };
   var focus = []; items.forEach(function (x) { if ((x.lvl === 'o' || x.lvl === 'y') && REC[x.k] && focus.indexOf(REC[x.k]) < 0) focus.push(REC[x.k]); });
   var warn = prev && c.mpt != null && prev.mpt && c.mpt < prev.mpt * 0.75 && c.cpp != null && prev.cpp != null && c.cpp < prev.cpp - 1.5;
   return { c: c, items: items, head: head, focus: focus, warn: warn };
@@ -912,9 +1003,9 @@ function report(i, fresh) {
     (A.focus.length ? '<div class="card"><b>🎯 על מה כדאי להתאמן השבוע:</b><ul style="margin:8px 0 0;padding-inline-start:20px">' + A.focus.map(function (f) { return '<li>' + f + '</li>'; }).join('') + '</ul></div>' : '') +
     '<details class="card note"><summary><b>להורים ולקלינאית</b></summary>' +
     (A.warn ? '<p>⚠️ <b>ירידה ניכרת</b> באורך הנשימה ובבהירות הקול מאז הבדיקה הקודמת. אם זה חוזר בבדיקה נוספת – כדאי לפנות לקלינאית / רופא אא"ג.</p>' : '') +
-    '<table class="raw">' + [['MPT (שניות)', c.mpt], ['/s/ (שניות)', c.s], ['/z/ (שניות)', c.z], ['יחס s/z', c.sz], ['CPP (יחידות האפליקציה)', c.cpp], ['גובה צליל (Hz)', c.pitch], ['סטיית צליל (טונים)', c.pitchSd], ['קריאה מעל הנוח (dB)', c.call], ['קפיצת צליל בקריאה (טונים)', c.callSemis]]
+    '<table class="raw">' + [['MPT (שניות)', c.mpt], ['/s/ (שניות)', c.s], ['/z/ (שניות)', c.z], ['יחס s/z', c.sz], ['CPP (יחידות האפליקציה)', c.cpp], ['HNR (dB, יחידות האפליקציה)', c.hnr], ['גובה צליל (Hz)', c.pitch], ['סטיית צליל (טונים)', c.pitchSd], ['קריאה מעל הנוח (dB)', c.call], ['קפיצת צליל בקריאה (טונים)', c.callSemis]]
       .map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + (r[1] == null ? '–' : r[1]) + '</td></tr>'; }).join('') + '</table>' +
-    '<p class="muted">הערכה של אפליקציה עם מיקרופון טלפון – לא אבחון. CPP מחושב בשיטה שונה מתוכנות קליניות, ולכן חשובה המגמה לאורך זמן ולא הערך הבודד. ספי ה"רמזור" מבוססים על נורמות כלליות לילדים ומבוגרים.</p></details>' +
+    '<p class="muted">הערכה של אפליקציה עם מיקרופון טלפון – לא אבחון. CPP ו־HNR מחושבים בשיטה שונה מתוכנות קליניות, ולכן חשובה המגמה לאורך זמן ולא הערך הבודד. ספי ה"רמזור" מבוססים על נורמות כלליות לילדים ומבוגרים.</p></details>' +
     '<div class="row">' + (fresh ? '' : '<button class="btn ghost" id="nw">🩺 בדיקה חדשה</button>') + '<button class="btn big leaf" id="hm">' + (fresh ? 'יופי! לבית ➜' : 'לבית') + '</button></div></div>', function () {
       bindTop(); if (fresh) { Snd.win(); confetti(); }
       var nw = $('#nw'); if (nw) nw.onclick = function () { Snd.tap(); begin('check', checkup); };
@@ -941,6 +1032,7 @@ function progress() {
     '<div class="stats"><div class="stat"><b>' + trained + '</b><span>ימי אימון</span></div><div class="stat"><b>' + (S.mptBest ? S.mptBest.toFixed(1) : '–') + '</b><span>שיא נשימה</span></div><div class="stat"><b>' + (S.ladderMax ? LEVELS[S.ladderMax - 1].icon : '–') + '</b><span>רמת קול שיא</span></div></div>' +
     '<div class="chart"><h3>🌬️ הנשימה הארוכה (שניות)</h3>' + lineChart(mpt, '#4CBF5F', false) + '</div>' +
     '<div class="chart"><h3>📣 רמת הקול שהגעת אליה</h3>' + lineChart(lad, '#FF9F1C', true) + '</div>' +
+    '<div class="chart"><h3>💎 קול צלול (HNR, יותר = פחות אוויר)</h3>' + lineChart(last.filter(function (k) { return S.days[k].clar; }).map(function (k) { return { x: k, y: S.days[k].clar }; }), '#3FB8C9', false) + '</div>' +
     '<div class="chart"><h3>✨ בהירות הקול (בדיקות מצב)</h3>' + lineChart(S.checks.filter(function (c) { return c.cpp != null; }).map(function (c) { return { x: c.date, y: c.cpp }; }), '#2FA0EA', false) +
     (S.checks.length ? '<div class="row" style="margin-top:6px">' + S.checks.slice(-6).map(function (c, j, arr) { var idx = S.checks.length - arr.length + j; return '<button class="btn ghost sm" data-rep="' + idx + '">🩺 ' + c.date.slice(8) + '/' + c.date.slice(5, 7) + '</button>'; }).join('') + '</div>' : '') + '</div>' +
     '<div class="chart"><h3>🏫 בדיקות בשטח – שומעים אותי בבירור עד…</h3>' + (S.fields.length ? S.fields.slice(-6).reverse().map(function (f, j) { var pl = placeOf(f.place); return '<button class="frow" data-f="' + (S.fields.length - 1 - j) + '"><span>' + pl[1] + ' ' + pl[2] + ' · ' + f.date.slice(8) + '/' + f.date.slice(5, 7) + '</span><b>📣 ' + fmtD(f.d2) + '</b></button>'; }).join('') : '<p class="muted">עוד אין בדיקות בשטח. נסי בכיתה או בחוג 🙂</p>') + '</div>' +
@@ -968,13 +1060,13 @@ function lineChart(pts, col, isLevel) {
   return s + '</svg>';
 }
 function exportCSV() {
-  var rows = [['date', 'mpt_best_sec', 'hum_best_sec', 'loudness_level_max', 'loudness_ok', 'loudness_tries', 'fatigue_before_0to4', 'fatigue_after_0to4', 'mic_minutes', 'daily_done']];
+  var rows = [['date', 'mpt_best_sec', 'hum_best_sec', 'loudness_level_max', 'loudness_ok', 'loudness_tries', 'clarity_hnr_dB', 'fatigue_before_0to4', 'fatigue_after_0to4', 'mic_minutes', 'daily_done']];
   Object.keys(S.days).sort().forEach(function (k) {
     var d = S.days[k];
-    rows.push([k, d.mpt ? d.mpt.toFixed(1) : '', d.balloon ? d.balloon.toFixed(1) : '', d.ladder || '', d.ladOk || '', d.ladTry || '', d.fatB != null ? d.fatB : '', d.fatA != null ? d.fatA : '', S.micDay[k] ? (S.micDay[k] / 60).toFixed(1) : '', d.done ? 1 : 0]);
+    rows.push([k, d.mpt ? d.mpt.toFixed(1) : '', d.balloon ? d.balloon.toFixed(1) : '', d.ladder || '', d.ladOk || '', d.ladTry || '', d.clar || '', d.fatB != null ? d.fatB : '', d.fatA != null ? d.fatA : '', S.micDay[k] ? (S.micDay[k] / 60).toFixed(1) : '', d.done ? 1 : 0]);
   });
-  rows.push([]); rows.push(['# voice check-ups']); rows.push(['date', 'mpt_sec', 's_sec', 'z_sec', 's_z_ratio', 'cpp_app_units', 'pitch_Hz', 'pitch_sd_semitones', 'call_above_comfort_dB', 'call_pitch_jump_semitones', 'room_noisy']);
-  S.checks.forEach(function (c) { rows.push([c.date, c.mpt, c.s, c.z, c.sz, c.cpp, c.pitch, c.pitchSd, c.call, c.callSemis, c.noisy ? 1 : 0].map(function (x) { return x == null ? '' : x; })); });
+  rows.push([]); rows.push(['# voice check-ups']); rows.push(['date', 'mpt_sec', 's_sec', 'z_sec', 's_z_ratio', 'cpp_app_units', 'hnr_app_dB', 'pitch_Hz', 'pitch_sd_semitones', 'call_above_comfort_dB', 'call_pitch_jump_semitones', 'room_noisy']);
+  S.checks.forEach(function (c) { rows.push([c.date, c.mpt, c.s, c.z, c.sz, c.cpp, c.hnr, c.pitch, c.pitchSd, c.call, c.callSemis, c.noisy ? 1 : 0].map(function (x) { return x == null ? '' : x; })); });
   rows.push([]); rows.push(['# field checks (dB relative to comfortable voice; distance in m = estimate for SNR>=6dB)']); rows.push(['date', 'place', 'noise_rel_dB', 'normal_voice_rel_dB', 'class_voice_rel_dB', 'snr_normal_dB', 'snr_class_dB', 'clear_dist_normal_m', 'clear_dist_class_m', 'strain']);
   S.fields.forEach(function (f) { rows.push([f.date, f.place, f.n, f.v1, f.v2, f.snr1, f.snr2, f.d1, f.d2, f.strain ? 1 : 0]); });
   var meta = '# baseline_dBFS=' + (S.base || 0).toFixed(1) + ' noise_dBFS=' + S.noise.toFixed(1) + ' habitual_pitch_Hz=' + Math.round(S.habit) + ' level_step_dB=' + S.step + ' calibrated=' + S.calDay + '\n';
