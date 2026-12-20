@@ -5,7 +5,7 @@
    Background noise is tracked (nf) and subtracted from the voice.
    ========================================================= */
 var Mic = {
-  stream: null, src: null, an: null, buf: null, d: null, on: false, sr: 48000, t0: 0, nf: -60, freeze: false,
+  stream: null, src: null, an: null, buf: null, d: null, on: false, sr: 48000, t0: 0, nf: -60, freeze: false, lastP: 0, echoT: 0, mon: null, mbuf: null,
   start: function () {
     Snd.init(); Music.stop();
     if (this.on) return Promise.resolve();
@@ -18,7 +18,9 @@ var Mic = {
       self.an = c.createAnalyser(); self.an.fftSize = 2048; self.an.smoothingTimeConstant = 0;
       self.src.connect(self.an);
       self.buf = new Float32Array(2048); self.d = new Float32Array(1024); self.sr = c.sampleRate;
-      self.on = true; self.t0 = Date.now(); self.nf = S.noise; self.freeze = false;
+      self.on = true; self.t0 = Date.now(); self.nf = S.noise; self.freeze = false; self.lastP = 0; self.echoT = 0;
+      // listen to our own game sounds, so the mic can ignore them (echo cancellation is off on purpose)
+      if (!self.mon) { self.mon = c.createAnalyser(); self.mon.fftSize = 512; self.mbuf = new Float32Array(512); Snd.sfx.connect(self.mon); }
     });
   },
   stop: function () {
@@ -31,17 +33,25 @@ var Mic = {
     var b = this.buf; this.an.getFloatTimeDomainData(b);
     var s = 0; for (var i = 0; i < b.length; i++) s += b[i] * b[i];
     var db = 20 * Math.log10(Math.sqrt(s / b.length) + 1e-9);
-    var p = yin(b, this.sr, this.d), nf = this.nf;
-    // slow noise-floor tracker: follows steady background, ignores voice (>6 dB above it)
-    if (this.freeze) { } else if (db < nf) nf += (db - nf) * 0.005; else if (db - nf < 6) nf += (db - nf) * 0.01;
+    var p = yin(b, this.sr, this.d), nf = this.nf, now = performance.now();
+    // our own sound effects are playing (+ short room echo) -> this frame can't be trusted
+    this.mon.getFloatTimeDomainData(this.mbuf);
+    var e = 0; for (i = 0; i < this.mbuf.length; i++) e += this.mbuf[i] * this.mbuf[i];
+    if (e / this.mbuf.length > 1e-6) this.echoT = now + 150;
+    var echo = now < this.echoT;
+    var hasP = !echo && p.f > 0 && db > nf + 6;
+    if (hasP) this.lastP = now;
+    // a hoarse voice may lose its pitch for a moment, so loud unpitched sound counts as voice –
+    // but only as a continuation of real (pitched) voice. Otherwise rising background noise,
+    // or the phone's auto-gain after she stops, would look like "still talking".
+    var voiced = !echo && (hasP || (db > nf + 14 && now - this.lastP < 600));
+    // slow noise-floor tracker: follows steady background, ignores voice
+    if (this.freeze || echo) { } else if (db < nf) nf += (db - nf) * 0.005; else if (db - nf < 6) nf += (db - nf) * 0.01; else if (!voiced) nf += (db - nf) * 0.004;
     this.nf = Math.max(-90, nf);
-    var hasP = p.f > 0 && db > this.nf + 6;
-    // a hoarse voice may defeat pitch tracking, so clearly-above-noise sound also counts as voice
-    var voiced = hasP || db > this.nf + 14;
     // h = harmonics-to-noise ratio (dB): how much of the sound is clean tone vs. breathy air noise.
     // voiced but no detectable period = very irregular/breathy sound -> 0
     var h = hasP ? hnr(b, this.sr / p.f) : voiced ? 0 : null;
-    return { db: db, nf: this.nf, v: voiced ? minusNoise(db, this.nf) : -100, f: hasP ? p.f : 0, voiced: voiced, h: h };
+    return { echo: echo, db: db, nf: this.nf, v: voiced ? minusNoise(db, this.nf) : -100, f: hasP ? p.f : 0, voiced: voiced, h: h };
   },
   cpp: function () { return cpp(this.buf, this.sr); }
 };
@@ -114,6 +124,7 @@ function fft(re, im) {
 /* Segments the frame stream into utterances (voice on -> voice off after a short gap) */
 function Voice(gapMs) { this.gap = gapMs || 400; this.active = false; this.frames = []; this.t0 = 0; this.lastV = 0; this.dur = 0; }
 Voice.prototype.update = function (r, now, on) {
+  if (r.echo) return null;   // during our own sounds: keep the current state, decide on the next clean frame
   if (on === undefined) on = r.voiced;
   if (on) {
     if (!this.active) { this.active = true; this.t0 = now; this.frames = []; this.lastV = now; this.frames.push(r); return 'start'; }

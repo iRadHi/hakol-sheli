@@ -259,7 +259,7 @@ function home() {
   var hi = S.name ? 'היי ' + esc(S.name) + '! ' : 'היי! ';
   var h = topbar('הקול שלי') + '<div class="wrap"><div class="hero"><img class="bob" src="' + mon(S.buddy) + '" alt=""><div class="bubble">' + hi + P(LINES) + '</div></div>' +
     '<button class="daily' + (d.done ? ' done' : '') + '" id="goDaily"><span class="ic">' + (d.done ? '✅' : '⭐') + '</span><span><b>' + (d.done ? 'האימון של היום הושלם!' : 'האימון היומי') + '</b>' +
-    (d.done ? 'כל הכבוד! אפשר לשחק חופשי, או לנוח 🙂' : 'זמזום · נשימה ארוכה · קול עד קצה הכיתה · כ־10 דקות') + '</span></button>' +
+    (d.done ? 'כל הכבוד! אפשר לשחק חופשי, או לנוח 🙂' : 'זמזום · קול צלול · נשימה ארוכה · קול עד קצה הכיתה · כ־12 דקות') + '</span></button>' +
     '<div class="stats"><div class="stat"><b>🔥 ' + S.streak + '</b><span>ימים ברצף</span></div><div class="stat"><b>' + (S.mptBest ? S.mptBest.toFixed(1) : '–') + '</b><span>שיא נשימה (שניות)</span></div><div class="stat"><b>' + (S.ladderMax ? LEVELS[S.ladderMax - 1].icon : '–') + '</b><span>' + (S.ladderMax ? LEVELS[S.ladderMax - 1].n : 'רמת קול') + '</span></div></div>' +
     statusCard() +
     '<div class="grid">' +
@@ -305,7 +305,7 @@ function daily() {
         '<p>אז היום נעשה רק <b>חימום עדין</b> עם זמזום. מיתרי קול מתחזקים גם כשנותנים להם לנוח.</p><button class="btn big leaf" id="ok">בסדר ➜</button></div>', function () {
           bindTop(); $('#ok').onclick = function () { chain([['balloon', balloonEx]], 0); };
         });
-    } else chain([['balloon', balloonEx], ['mpt', mptEx], ['ladder', ladderEx]], 0);
+    } else chain([['balloon', balloonEx], ['clar', clarEx], ['mpt', mptEx], ['ladder', ladderEx]], 0);
   });
 }
 function chain(steps, i) {

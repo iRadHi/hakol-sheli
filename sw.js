@@ -1,5 +1,5 @@
 /* network-first: always fresh when online, works offline from cache */
-var C = 'voice-v3';
+var C = 'voice-v4';
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(C).then(function (c) { return c.addAll(['./', 'index.html', 'app.js', 'audio.js', 'assets.js', 'manifest.json', 'icon.svg']); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
